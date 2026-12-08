@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="10.5" viewBox="0 0 14 10.5" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="United Kingdom (GB)">
+<g clip-path="url(#clip0_0_270)">
+<path id="Vector" d="M0 0H14V10.5H0V0Z" fill="#012169"/>
+<path id="Vector_2" d="M1.64062 0L6.97813 3.95937L12.2937 0H14V1.35625L8.75 5.27187L14 9.16562V10.5H12.25L7 6.58437L1.77188 10.5H0V9.1875L5.22813 5.29375L0 1.4V0H1.64062Z" fill="white"/>
+<path id="Vector_3" d="M9.275 6.14687L14 9.625V10.5L8.07187 6.14687H9.275ZM5.25 6.58437L5.38125 7.35L1.18125 10.5H0L5.25 6.58437ZM14 0V0.065625L8.55312 4.17812L8.59688 3.21563L12.9062 0H14ZM0 0L5.22813 3.85H3.91562L0 0.91875V0Z" fill="#C8102E"/>
+<path id="Vector_4" d="M5.27187 0V10.5H8.77187V0H5.27187ZM0 3.5V7H14V3.5H0Z" fill="white"/>
+<path id="Vector_5" d="M0 4.22187V6.32188H14V4.22187H0ZM5.97187 0V10.5H8.07187V0H5.97187Z" fill="#C8102E"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_270">
+<path d="M0 1.5C0 0.671573 0.671573 0 1.5 0H12.5C13.3284 0 14 0.671573 14 1.5V9C14 9.82843 13.3284 10.5 12.5 10.5H1.5C0.671573 10.5 0 9.82843 0 9V1.5Z" fill="white"/>
+</clipPath>
+</defs>
+</svg>

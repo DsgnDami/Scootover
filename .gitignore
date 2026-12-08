@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# shared prototype data when running locally
+/.data/
+
+# local editor / agent settings
+/.claude/

@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ScootOver
 
-## Getting Started
+Recruitment marketplace prototype: companies post jobs, recruiters bid, and the two sides work
+through contract, escrow, candidates, interviews, checks, offer and hire.
 
-First, run the development server:
+This build is a **team prototype**. Everyone using the same deployment shares one set of data, so a
+company in one browser and a recruiter in another see each other's moves within a few seconds.
+
+## Run it locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Without a database configured, shared data is kept in `.data/store.json`,
+so several browsers (or tabs) on the same machine still share it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How sign-in works in the prototype
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Sign-in is by email only, with no password or real LinkedIn. Use any made-up email, e.g.
+  `acme@test.com` for a company and `sam@test.com` for a recruiter.
+- Each **browser tab** keeps its own sign-in. To play both sides yourself, use two tabs (or two
+  browsers); signing in with the same email again brings back that account.
+- Dashed **"Demo: …"** buttons stand in for people who don't have accounts yet (candidates accepting
+  offers, uploading documents, signing) and for approvals such as KYC. Payments are simulated; no
+  card details are ever asked for.
 
-## Learn More
+## Walk through the whole flow
 
-To learn more about Next.js, take a look at the following resources:
+1. **Company tab**: Get started → Company → sign in → post a job and publish it.
+2. **Recruiter tab**: Get started → Recruiter → sign in → Explore jobs → bid on the company's job.
+3. **Company**: My Jobs → View Bid(s) → accept the bid → sign the contract → pay (demo).
+4. **Recruiter**: Contracts → sign → Track candidates → release up to 3 candidates.
+5. **Company**: Contracts → request interviews → Interviews → run them, record outcomes → checks →
+   offer → employment contract → Mark as Hired & Close Job.
+6. **Recruiter**: the pipeline shows each step; the placement, escrow release and earnings appear
+   once the company hires.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To start over for everyone, open `/reset` and clear all data.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy to Vercel
 
-## Deploy on Vercel
+1. Import this GitHub repository in Vercel (Add New → Project). Framework: Next.js; no build
+   settings need changing.
+2. In the project's **Storage** tab, add **Upstash for Redis** (free tier is plenty) and connect it to
+   the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` automatically.
+3. In **Settings → Environment Variables**, add `PROTOTYPE_PASSWORD` with the password your team will
+   use.
+4. Redeploy. Share the URL and the password with the team.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Purpose |
+| --- | --- |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Shared database (added by the Upstash integration). `UPSTASH_REDIS_REST_URL` / `_TOKEN` also work. |
+| `PROTOTYPE_PASSWORD` | Team password. Leave unset to keep the site open. |
+| `NEXT_PUBLIC_SHOW_DEMO_CONTROLS` | Set to `false` to hide the "Demo: …" buttons. |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Limits of the prototype
+
+- Changes reach other browsers by polling every ~2.5 seconds, not instantly.
+- If two people change the *same field* of the same record at the same moment, the later one wins.
+- Uploaded files (CVs, documents, letters as files) are not stored: only their names are kept.
+- Anyone with the team password can see and change all data.

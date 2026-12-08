@@ -1,26 +1,182 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * ScootOver design tokens — mirrored from the Figma variables
+ * (color/*, radius/*, elevation styles) in the "ScootOver Build" file.
+ */
+@theme {
+  /* Colour */
+  --color-canvas: #f9f9f9;
+  --color-surface: #ffffff;
+  --color-heading: #060318;
+  --color-primary: #191919;
+  --color-strong: #000000;
+  --color-secondary: #757575;
+  --color-tertiary: #636363;
+  --color-muted: #8b8b8b;
+  --color-disabled: #adadad;
+  --color-label: #14151a;
+  --color-value: #161616;
+  --color-placeholder: #9ea0a8;
+  --color-border-control: #dee0e3;
+  --color-border-input: #d0d5dd;
+  --color-border-divider: #e0e0e0;
+  --color-accent: #00ca4e;
+  --color-success: #005d24;
+  --color-linkedin: #0077b5;
+  --color-selected: #d7ffd2;
+  --color-progress: #e8f2e9;
+  --color-highlight: #ffd454;
+  --color-upload-hint: #7f917f;
+  --color-brand-green: #74fc39;
+  --color-brand-teal: #00a9c7;
+
+  /* App (dashboard / bidding) */
+  --color-page: #f0f0f0;
+  --color-search: #e5e5e5;
+  --color-field: #eeeeee;
+  --color-ink: #262626;
+  --color-ink-soft: #363636;
+  --color-mint: #f0f7ef;
+  --color-mint-light: #f1ffef;
+  --color-tag: #d8f3cd;
+  --color-chip: #f1f3f1;
+  --color-avatar-bg: #f4f5f4;
+  --color-panel: #fafafa;
+  --color-dot: #a6b4a6;
+  --color-scooty: #001c0b;
+  --color-scooty-border: #00421a;
+  --color-border-soft: #ececec;
+  --color-border-faint: #ededed;
+  --color-border-dashed: #d2d2d2;
+  --color-border-accent: rgba(0, 202, 78, 0.19);
+
+  /* Typography — SF Pro Rounded is Apple's system rounded face (ui-rounded). */
+  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* Elevation */
+  --shadow-control: 0px 1px 2px 0px rgba(20, 21, 26, 0.05);
+  --shadow-input: 0px 1px 2px 0px rgba(16, 24, 40, 0.05);
+  --shadow-brand-soft: 0px 22px 20px -12px rgba(121, 215, 91, 0.04);
+  --shadow-brand-glow: 0px 22px 20px -12px rgba(11, 206, 86, 0.1);
+  --shadow-lifted: -13px 17px 30px -3px rgba(0, 0, 0, 0.14);
+  --shadow-menu: 0px 10px 8px rgba(20, 21, 26, 0.08), 0px 3px 3px rgba(20, 21, 26, 0.05);
+  --shadow-pop: 0px 3px 20px 0px rgba(0, 0, 0, 0.1);
+  --shadow-job: 0px 10px 20px 0px rgba(0, 0, 0, 0.24);
+  --shadow-card: 0px 10px 20px 0px rgba(0, 0, 0, 0.15);
+  --shadow-faint: 0px 3px 10px 0px rgba(0, 0, 0, 0.04);
+  --shadow-chat: 0px 3px 5px 0px rgba(0, 0, 0, 0.04);
+  --shadow-hover: 0px 22px 20px -12px rgba(121, 215, 91, 0.2);
+  /* Job card hover: a soft lift that hugs the rounded card instead of a band below it. */
+  --shadow-card-hover: 0px 8px 24px -6px rgba(0, 0, 0, 0.1), 0px 2px 6px 0px rgba(121, 215, 91, 0.12);
+  --shadow-scooty: 0px 0px 20px 0px #61ff9e;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@utility bg-brand-gradient {
+  background-image: linear-gradient(
+    to left,
+    /* Negative stop: Figma's code export drops the minus sign, but its renders use it. */
+    var(--color-brand-green) -22.789%,
+    var(--color-brand-teal) 63.399%
+  );
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* "Draft with Scooty" button: same colours, later start. */
+@utility bg-brand-gradient-soft {
+  background-image: linear-gradient(
+    to left,
+    var(--color-brand-green) -54.696%,
+    var(--color-brand-teal) 53.889%
+  );
+}
+
+@utility bg-hero-gradient {
+  background-image: linear-gradient(
+    -59.4deg,
+    var(--color-brand-green) 4.59%,
+    var(--color-brand-teal) 78.47%
+  );
+}
+
+/* Dark "welcome" card sheen (Figma "Black Linear"). */
+@utility bg-ink-sheen {
+  background-image: linear-gradient(269.61deg, #262626 4.05%, #424242 19.72%, #262626 39.62%);
+}
+
+/* Trims text boxes to cap height / baseline, as Figma does. */
+@utility text-trim {
+  text-box-edge: cap alphabetic;
+  text-box-trim: trim-both;
+}
+
+/* 1px dashed divider: 2px dash / 2px gap, #E1E1E1 (Figma "Line 3"). */
+@utility divider-dashed {
+  height: 1px;
+  background-image: repeating-linear-gradient(to right, #e1e1e1 0 2px, transparent 2px 4px);
+}
+
+/* Figma text styles */
+@utility text-h1 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 32px;
+  line-height: 33px;
+  letter-spacing: -1px;
+}
+@utility text-h2 {
+  font-family: var(--font-rounded);
+  font-weight: 500;
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.3px;
+}
+@utility text-title {
+  font-family: var(--font-rounded);
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.1px;
+}
+@utility text-body {
+  font-family: var(--font-rounded);
+  font-size: 16px;
+  line-height: 1.3;
+}
+@utility text-body-medium {
+  font-family: var(--font-rounded);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: -0.1px;
+}
+@utility text-caption {
+  font-family: var(--font-rounded);
+  font-size: 12px;
+  line-height: 18px;
+}
+@utility text-button {
+  font-family: var(--font-rounded);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+}
+@utility text-small {
+  font-family: var(--font-rounded);
+  font-size: 14px;
+  line-height: 24px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-primary);
+  font-family: var(--font-rounded);
+}
+
+/* Scrollbars stay hidden across the app; wheel, trackpad, touch and keyboard scrolling still work. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
 }
