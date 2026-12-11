@@ -43,19 +43,21 @@ export const daysSince = (iso: string) =>
   Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
 
 /** Clauses of the Scootover recruitment services agreement (Figma "A4 - 1"). */
-export function agreementClauses(job: JobListing, recruiter: string) {
+export function agreementClauses(job: JobListing, recruiter: string, amount: number) {
   const c = job.company.name;
+  const fee = `${job.currency}${amount.toLocaleString("en-IE")}`;
+  const law = job.company.country || "Ireland";
   return {
     intro: `This Agreement is entered into between ${c} ("Company"), ${recruiter} ("Recruiter"), and Scootover ("Platform").`,
     clauses: [
       `1. Services: Recruiter agrees to provide candidate recruitment services for the position of ${job.title} as posted on the Platform.`,
-      "2. Candidate Presentation: Recruiter has presented up to three candidates for the Company's consideration.",
+      "2. Candidate Presentation: Recruiter will present up to three candidates for the Company's consideration.",
       "3. Non-Circumvention: Company agrees not to circumvent or attempt to circumvent Recruiter by directly contacting, negotiating with, or hiring any candidate presented by Recruiter without Recruiter's involvement for a period of 12 months from the date of this agreement.",
-      "4. Fees: Company agrees to pay Recruiter the agreed-upon fee of [Amount] if any presented candidate is hired, whether through direct contact or otherwise.",
+      `4. Fees: Company agrees to pay Recruiter the agreed-upon fee of ${fee} if any presented candidate is hired, whether through direct contact or otherwise.`,
       "5. Penalty: If Company breaches the non-circumvention clause, Company agrees to pay Recruiter twice the agreed-upon fee as liquidated damages.",
       "6. Confidentiality: All parties agree to maintain the confidentiality of candidate information and the terms of this agreement.",
       "7. Dispute Resolution: Any disputes arising from this agreement shall be resolved through arbitration.",
-      "8. Governing Law: This agreement is governed by the laws of [Jurisdiction].",
+      `8. Governing Law: This agreement is governed by the laws of ${law}.`,
     ],
   };
 }

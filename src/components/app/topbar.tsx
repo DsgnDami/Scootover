@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { type Account, AccountMenu } from "./account-menu";
+import { UnreadDot } from "./notification-bell";
 import { useOnboarding } from "@/lib/onboarding";
 
 /** First name to greet the recruiter with. */
@@ -10,20 +11,19 @@ export function useFirstName() {
   return state.displayName?.trim().split(" ")[0] || state.linkedIn?.firstName || "there";
 }
 
-/** Red unread marker on the message / notification buttons (Figma frame B1). */
-const UnreadDot = () => (
-  <span aria-hidden className="absolute -top-[1.5px] -right-[2px] size-2 rounded-full bg-[#ff3b30]" />
-);
 
 /** Figma "Frame 1984077639" — page title, search, messages, notifications, profile. */
 export function Topbar({
   title,
   unread,
+  bell,
   account,
   onMenu,
 }: {
   title: string;
   unread?: boolean;
+  /** The notifications button and its list. */
+  bell: React.ReactNode;
   account: Account;
   onMenu: () => void;
 }) {
@@ -64,14 +64,7 @@ export function Topbar({
             <Image src="/icons/app/chat-dots.svg" alt="" width={16} height={16} />
             {unread && <UnreadDot />}
           </button>
-          <button
-            type="button"
-            aria-label={unread ? "Notifications (unread)" : "Notifications"}
-            className="relative hidden size-10 sm:block"
-          >
-            <Image src="/icons/app/bell-button.svg" alt="" width={40} height={40} />
-            {unread && <UnreadDot />}
-          </button>
+          {bell}
           <AccountMenu account={account} />
         </div>
       </div>

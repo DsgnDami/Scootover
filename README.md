@@ -20,6 +20,10 @@ so several browsers (or tabs) on the same machine still share it.
 
 - Sign-in is by email only, with no password or real LinkedIn. Use any made-up email, e.g.
   `acme@test.com` for a company and `sam@test.com` for a recruiter.
+- A new company signs in with email, then fills in its name, contact email, website and industry
+  ("Tell Us About Your Company") and its location. "Continue with LinkedIn" signs everyone into the
+  same sample account (Dina Vyapuri, or Logitech Ireland for companies), so teammates testing
+  together should each use their own email instead.
 - Each **browser tab** keeps its own sign-in. To play both sides yourself, use two tabs (or two
   browsers); signing in with the same email again brings back that account.
 - Dashed **"Demo: …"** buttons stand in for people who don't have accounts yet (candidates accepting
@@ -36,6 +40,11 @@ so several browsers (or tabs) on the same machine still share it.
    offer → employment contract → Mark as Hired & Close Job.
 6. **Recruiter**: the pipeline shows each step; the placement, escrow release and earnings appear
    once the company hires.
+
+Whatever one side does shows up on the other within a few seconds, with no reload. The **bell** in the
+top bar lists what the other side has done (new bids, signatures, payment, submitted candidates,
+interview requests, offers, hires, the released fee), a red dot marks anything new, and news that
+arrives while a page is open pops up in the bottom-right corner. Click an item to jump to it.
 
 To start over for everyone, open `/reset` and clear all data.
 

@@ -34,7 +34,7 @@ export function Agreement({
   companySigned?: Pick<Signed, "signedAt"> & Partial<Signed>;
   recruiterSigned?: Signed;
 }) {
-  const { intro, clauses } = agreementClauses(job, recruiter);
+  const { intro, clauses } = agreementClauses(job, recruiter, amount);
   const company = job.company.name;
 
   return (
@@ -55,7 +55,7 @@ export function Agreement({
           Company Name: {company}
           <br />
           Bid Amount: {job.currency}
-          {amount}
+          {amount.toLocaleString("en-IE")}
         </p>
         <p>{intro}</p>
         {clauses.map((c) => (

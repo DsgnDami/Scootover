@@ -1,6 +1,7 @@
 "use client";
 
 import { AppFrame, type AppSide } from "@/components/app/app-shell";
+import { useNotifications } from "@/lib/notifications";
 import { isPaymentDue, useCompany } from "@/lib/company";
 import { CompanyAvatar } from "./company-avatar";
 
@@ -78,6 +79,7 @@ const COMPANY: AppSide = {
 export function CompanyShell({ children }: { children: React.ReactNode }) {
   const { state, ready, bids, shortName, startTour, nextTourStep, endTour } = useCompany();
 
+  const notifications = useNotifications("company");
   const needsAction = bids.some(
     (b) =>
       (b.status === "pending" || isPaymentDue(b) || (b.candidates.length > 0 && !b.candidatesSeen)) && state.posts.some((p) => p.id === b.postId),
@@ -97,6 +99,7 @@ export function CompanyShell({ children }: { children: React.ReactNode }) {
         ],
       }}
       unread={needsAction}
+      notifications={{ items: notifications, ready, storageKey: `company:${state.profile.email.toLowerCase()}` }}
       tour={{ ready, status: state.tour, step: state.tourStep, start: startTour, next: nextTourStep, end: endTour }}
     >
       {children}

@@ -4,9 +4,12 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { ChosenAvatar } from "@/components/onboarding/avatars";
 import type { JobListing } from "@/lib/jobs";
-import { useOnboarding } from "@/lib/onboarding";
+import type { Notification } from "@/lib/notifications";
+import { useNotifications } from "@/lib/notifications";
+import { recruiterKey, useOnboarding } from "@/lib/onboarding";
 import { type TourStatus, useWorkspace } from "@/lib/workspace";
 import type { Account } from "./account-menu";
+import { NotificationBell } from "./notification-bell";
 import { RECRUITER_PROMPTS, ScootyPanel } from "./scooty-panel";
 import { type NavItem, RECRUITER_NAV, Sidebar } from "./sidebar";
 import { Topbar, useFirstName } from "./topbar";
@@ -59,12 +62,15 @@ export function AppFrame({
   account,
   tour,
   unread,
+  notifications,
   children,
 }: {
   side: AppSide;
   account: Account;
   tour: TourProgress;
   unread?: boolean;
+  /** Bell contents: what the other side has done. */
+  notifications: { items: Notification[]; ready: boolean; storageKey: string };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -141,6 +147,7 @@ export function AppFrame({
           <Topbar
             title={side.titles.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? "ScootOver"}
             unread={unread}
+            bell={<NotificationBell {...notifications} />}
             account={account}
             onMenu={() => setMenuOpen(true)}
           />
@@ -184,6 +191,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { state, ready, startTour, nextTourStep, endTour, unseenAcceptances } = useWorkspace();
   const firstName = useFirstName();
   const name = firstName === "there" ? "You" : firstName;
+  const notifications = useNotifications("recruiter");
 
   return (
     <AppFrame
@@ -200,6 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }}
       tour={{ ready, status: state.tour, step: state.tourStep, start: startTour, next: nextTourStep, end: endTour }}
       unread={unseenAcceptances.length > 0}
+      notifications={{ items: notifications, ready, storageKey: `recruiter:${recruiterKey(user)}` }}
     >
       {children}
     </AppFrame>

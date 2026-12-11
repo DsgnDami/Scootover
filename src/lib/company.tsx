@@ -38,12 +38,26 @@ export interface CompanyState {
   wallet: number;
 }
 
+export const INDUSTRIES = [
+  "Technology & Software",
+  "Automotive",
+  "Financial Services",
+  "Healthcare",
+  "Manufacturing",
+  "Professional Services",
+  "Retail & Consumer Goods",
+  "Other",
+];
+
 export type PaymentMethod = "wallet" | "card";
 
 /** A signature and the date entered with it. */
 export interface Signed {
   signature: Signature;
+  /** The date entered with the signature. */
   signedAt: string;
+  /** When it was actually signed, as an ISO instant. */
+  recordedAt?: string;
 }
 
 /**
@@ -59,6 +73,8 @@ export interface PostBid {
   placedAt: string;
   status: "pending" | "accepted" | "rejected";
   acceptedAt?: string;
+  /** When the bid was turned down. */
+  rejectedAt?: string;
   recruiterSigned?: Signed;
   companySigned?: Signed;
   payment?: { method: PaymentMethod; paidAt: string };
@@ -295,19 +311,22 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
         const onPost = s.bids.filter((b) => b.postId === postId);
         const target = onPost.find((b) => b.recruiter === recruiter);
         if (target?.status !== "pending" || onPost.some((b) => b.status === "accepted")) return s;
+        const now = new Date().toISOString();
         return {
           ...s,
           bids: s.bids.map((b) => {
-            if (b === target) return { ...b, status: "accepted", acceptedAt: new Date().toISOString() };
-            return b.postId === postId ? { ...b, status: "rejected" } : b;
+            if (b === target) return { ...b, status: "accepted", acceptedAt: now };
+            return b.postId === postId && b.status === "pending" ? { ...b, status: "rejected", rejectedAt: now } : b;
           }),
         };
       }),
     rejectBid: (postId, recruiter) =>
-      patchBid(postId, recruiter, (b) => (b.status === "pending" ? { ...b, status: "rejected" } : b)),
+      patchBid(postId, recruiter, (b) => (b.status === "pending" ? { ...b, status: "rejected", rejectedAt: new Date().toISOString() } : b)),
     signBid: (postId, recruiter, by, signed) =>
       patchBid(postId, recruiter, (b) =>
-        b.status === "accepted" ? { ...b, [by === "company" ? "companySigned" : "recruiterSigned"]: signed } : b,
+        b.status === "accepted"
+          ? { ...b, [by === "company" ? "companySigned" : "recruiterSigned"]: { ...signed, recordedAt: new Date().toISOString() } }
+          : b,
       ),
     payBid: (postId, recruiter, method) =>
       setAll((s) => {

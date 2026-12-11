@@ -57,13 +57,14 @@ function SelectedChip({ c, onRemove }: { c: Candidate; onRemove: () => void }) {
   );
 }
 
+/** Shares of the table width, so every column fits without scrolling on laptop screens. */
 const COLUMNS = [
-  { label: "Candidate - Job title", w: 270, pl: true },
-  { label: "Experience", w: 176 },
-  { label: "Location", w: 176 },
-  { label: "Contact", w: 311 },
-  { label: "Status", w: 129 },
-  { label: "Actions", w: 96 },
+  { label: "Candidate - Job title", w: "24%", pl: true },
+  { label: "Experience", w: "12%" },
+  { label: "Location", w: "14%" },
+  { label: "Contact", w: "27%" },
+  { label: "Status", w: "13%" },
+  { label: "Actions", w: "96px" },
 ];
 
 /** Figma frames 508 / 458 — search the pool and pick up to three candidates. */
@@ -142,7 +143,7 @@ export function CandidatePicker({ onRelease }: { onRelease: (ids: string[]) => v
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1158px] border-collapse text-left text-[14px] leading-6">
+          <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-[14px] leading-6 lg:min-w-0 lg:max-w-[1158px] [&_td]:py-2 [&_td]:pr-3 [&_th]:pr-3">
             <thead>
               <tr className="h-8 bg-[#f4f4f4] text-disabled">
                 {COLUMNS.map((col) => (
@@ -169,12 +170,12 @@ export function CandidatePicker({ onRelease }: { onRelease: (ids: string[]) => v
                     <td>{c.experience}</td>
                     <td>{c.location}</td>
                     <td>
-                      <span className="flex items-center gap-3">
-                        <a href={`mailto:${c.email}`} className="flex items-center gap-0.5 hover:underline">
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <a href={`mailto:${c.email}`} className="flex min-w-0 items-center gap-0.5 break-all hover:underline">
                           {c.email}
                           <Image src="/icons/app/arrow-up-right.svg" alt="" width={12} height={12} />
                         </a>
-                        <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="w-[110px] hover:underline">
+                        <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="whitespace-nowrap hover:underline">
                           {c.phone}
                         </a>
                       </span>

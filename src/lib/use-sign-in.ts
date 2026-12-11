@@ -13,8 +13,11 @@ export function useSignIn() {
   const isCompany = state.role === "company";
 
   /** Returning companies go straight to their dashboard, as returning recruiters do. */
-  const enterCompany = (email: string, details?: Partial<CompanyProfile>) =>
-    router.push(signIn(email, details) ? "/company/dashboard" : "/company/onboarding/location");
+  const enterCompany = (email: string, details?: Partial<CompanyProfile>) => {
+    if (signIn(email, details)) router.push("/company/dashboard");
+    // Email sign-ups haven't told us their company name yet; LinkedIn brings it.
+    else router.push(details?.name ? "/company/onboarding/location" : "/company/onboarding/details");
+  };
 
   return {
     isCompany,

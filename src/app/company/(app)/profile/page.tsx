@@ -7,21 +7,10 @@ import { compactCard, EmailPasswordCard, ProfileCard } from "@/components/accoun
 import { SelectBox } from "@/components/company/post-fields";
 import { Button } from "@/components/ui/button";
 import { FieldLabel } from "@/components/ui/fields";
-import { useCompany } from "@/lib/company";
+import { INDUSTRIES, useCompany } from "@/lib/company";
 
 const BIO_MAX = 5000;
 const LOGO_PX = 256;
-
-const INDUSTRIES = [
-  "Technology & Software",
-  "Automotive",
-  "Financial Services",
-  "Healthcare",
-  "Manufacturing",
-  "Professional Services",
-  "Retail & Consumer Goods",
-  "Other",
-];
 
 /** Scales an image down so it fits comfortably in sessionStorage. */
 async function shrinkLogo(file: File): Promise<string> {
