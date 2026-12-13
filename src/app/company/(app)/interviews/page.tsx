@@ -187,10 +187,10 @@ function Outcome({ entry, onKeep, onReject }: { entry: HiringEntry; onKeep: () =
               icon={handshake}
               title="Move to next stage"
               // Figma says Scooty finds a time for everyone; that needs connected calendars.
-              body="They did well. Book the final interview, or add another round first."
+              body="They did well. Book the final interview or another round."
             >
               <ButtonLink href={`${base}/schedule`} variant="soft-sm">
-                Schedule final interview
+                Schedule next interview
                 {arrow}
               </ButtonLink>
             </OutcomeCard>
