@@ -12,13 +12,16 @@ import {
   FORMATS,
   fromLocalInput,
   INTERVIEW_STAGE_NAME,
+  type Interviewer,
   type InterviewFormat,
+  isEmail,
   type InterviewStage,
   isOpen,
   linkPlatform,
   localTimeZone,
   suggestedSlots,
   time24,
+  toInterviewers,
   weekdayDate,
 } from "@/lib/hiring";
 import { type HiringEntry, interviewsHref, useCollapsedRail, useHiring } from "@/lib/use-hiring";
@@ -33,63 +36,113 @@ const STAGES: { value: InterviewStage; label: string }[] = [
 const chosen = "border-accent bg-surface shadow-[0px_22px_20px_-12px_rgba(121,215,91,0.2)]";
 const notChosen = "border-canvas bg-canvas hover:border-border-divider";
 
-function Interviewers({ names, onChange }: { names: string[]; onChange: (names: string[]) => void }) {
+function Interviewers({ people, onChange }: { people: Interviewer[]; onChange: (people: Interviewer[]) => void }) {
   const [adding, setAdding] = useState(false);
-  const [text, setText] = useState("");
-  const add = () => {
-    const name = text.trim();
-    if (name && !names.some((n) => n.toLowerCase() === name.toLowerCase())) onChange([...names, name]);
-    setText("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
+  const close = () => {
+    setName("");
+    setEmail("");
+    setErrors({});
     setAdding(false);
+  };
+  const add = () => {
+    const n = name.trim();
+    const e = email.trim();
+    const next = {
+      ...(!n && { name: "Enter their name" }),
+      ...(!isEmail(e)
+        ? { email: "Enter a valid email address" }
+        : people.some((p) => p.email?.toLowerCase() === e.toLowerCase()) && { email: "They’re already invited" }),
+    };
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    onChange([...people, { name: n, email: e }]);
+    close();
+  };
+  // Enter adds the interviewer instead of sending the invite.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      add();
+    } else if (e.key === "Escape") close();
   };
 
   return (
-    <div className="flex flex-wrap gap-3">
-      {names.map((name) => (
-        <span
-          key={name}
-          className="flex min-h-9 max-w-full items-center gap-2 rounded-[41px] bg-[#f2f3f2] px-4 text-[14px] leading-6 text-ink"
-        >
-          <span className="min-w-0 break-words">{name}</span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-3">
+        {people.map((p) => (
+          <span
+            key={p.email ?? p.name}
+            className="flex min-h-9 max-w-full items-center gap-2 rounded-[41px] bg-[#f2f3f2] px-4 py-1.5 text-[14px] leading-6 text-ink"
+          >
+            <span className="min-w-0 break-words">
+              {p.name}
+              {p.email && <span className="text-tertiary"> · {p.email}</span>}
+            </span>
+            <button
+              type="button"
+              aria-label={`Remove ${p.name}`}
+              onClick={() => onChange(people.filter((x) => x !== p))}
+              className="shrink-0 hover:opacity-70"
+            >
+              <Image src="/hiring/chip-x.svg" alt="" width={12} height={12} />
+            </button>
+          </span>
+        ))}
+        {!adding && (
           <button
             type="button"
-            aria-label={`Remove ${name}`}
-            onClick={() => onChange(names.filter((n) => n !== name))}
-            className="shrink-0 hover:opacity-70"
+            onClick={() => setAdding(true)}
+            className="flex h-9 items-center gap-2 rounded-[41px] bg-selected px-4 text-[14px] leading-6 text-success hover:brightness-[0.97]"
           >
-            <Image src="/hiring/chip-x.svg" alt="" width={12} height={12} />
+            Add Interviewer
+            <Image src="/hiring/chip-plus.svg" alt="" width={12} height={12} />
           </button>
-        </span>
-      ))}
-      {adding ? (
-        <input
-          autoFocus
-          value={text}
-          maxLength={60}
-          aria-label="Interviewer’s name"
-          placeholder="Name, then Enter"
-          onChange={(e) => setText(e.target.value)}
-          onBlur={add}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault(); // don't send the invite
-              add();
-            } else if (e.key === "Escape") {
-              setText("");
-              setAdding(false);
-            }
-          }}
-          className="h-9 w-48 rounded-[41px] border border-accent bg-surface px-4 text-small text-primary outline-none"
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="flex h-9 items-center gap-2 rounded-[41px] bg-selected px-4 text-[14px] leading-6 text-success hover:brightness-[0.97]"
-        >
-          Add Interviewer
-          <Image src="/hiring/chip-plus.svg" alt="" width={12} height={12} />
-        </button>
+        )}
+      </div>
+      {adding && (
+        <div className="flex max-w-[613px] flex-col gap-4 rounded-2xl border border-border-control p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="interviewer-name" label="Interviewer’s name" error={errors.name}>
+              <input
+                id="interviewer-name"
+                autoFocus
+                value={name}
+                maxLength={60}
+                autoComplete="off"
+                placeholder="e.g. Jane Murphy"
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={onKeyDown}
+                className={`${input} h-12 text-body`}
+                {...invalid("interviewer-name", errors.name)}
+              />
+            </Field>
+            <Field id="interviewer-email" label="Email address" error={errors.email}>
+              <input
+                id="interviewer-email"
+                type="email"
+                value={email}
+                autoComplete="off"
+                placeholder="jane@company.com"
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={onKeyDown}
+                className={`${input} h-12 text-body`}
+                {...invalid("interviewer-email", errors.email)}
+              />
+            </Field>
+          </div>
+          <p className="text-caption text-tertiary">They’ll get the interview invite at this address.</p>
+          <div className="flex gap-3">
+            <Button type="button" variant="primary-sm" className="h-10 w-auto px-5" onClick={add}>
+              Add
+            </Button>
+            <button type="button" onClick={close} className="h-10 px-4 text-[14px] text-tertiary hover:text-primary">
+              Cancel
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -103,7 +156,9 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
   const backHref = interviewsHref(post.id, candidate.id);
   const [slots] = useState(suggestedSlots);
   const [stage, setStage] = useState<InterviewStage>("final");
-  const [names, setNames] = useState(previous?.interviewers ?? ["Hiring Manager"]);
+  const [people, setPeople] = useState<Interviewer[]>(
+    previous?.interviewers?.length ? toInterviewers(previous.interviewers) : [{ name: "Hiring Manager" }],
+  );
   const [format, setFormat] = useState<InterviewFormat>("Video Call");
   const [link, setLink] = useState(previous?.link ?? "");
   const [slot, setSlot] = useState<string | undefined>(slots[0]);
@@ -119,7 +174,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
     const isVideo = format === "Video Call";
     const platform = linkPlatform(link);
     const next = {
-      ...(!names.length && { names: "Add at least one interviewer" }),
+      ...(!people.length && { names: "Add at least one interviewer" }),
       ...(isVideo && !platform && { link: "Enter a Zoom or Google Meet link starting with https://" }),
       ...(!at
         ? { time: "Choose a time" }
@@ -142,7 +197,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
                 at,
                 timeZone: localTimeZone(),
                 email: previous?.email ?? candidate.email,
-                interviewers: names,
+                interviewers: people,
                 ...(isVideo && { platform, link: link.trim() }),
                 requestedAt: new Date().toISOString(),
               },
@@ -156,7 +211,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
   const summary = [
     ["Stage", INTERVIEW_STAGE_NAME[stage]],
     ["Time", at ? `${weekdayDate(at)}, ${time24(at)}` : "Not chosen"],
-    [names.length > 1 ? "Interviewers" : "Interviewer", names.join(", ") || "Not chosen"],
+    [people.length > 1 ? "Interviewers" : "Interviewer", people.map((p) => p.name).join(", ") || "Not chosen"],
     ["Interview format", formatLabel(format)],
   ];
 
@@ -199,7 +254,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
 
           <section className="flex flex-col gap-5">
             <h2 className="text-body-medium text-strong">2 · Who is interviewing?</h2>
-            <Interviewers names={names} onChange={setNames} />
+            <Interviewers people={people} onChange={setPeople} />
             {errors.names && <p className="text-caption text-red-600">{errors.names}</p>}
           </section>
 

@@ -28,9 +28,20 @@ export interface InterviewDetails {
   email: string;
   platform?: VideoPlatform;
   link?: string;
-  interviewers?: string[];
+  interviewers?: Interviewer[];
   notes?: string;
 }
+
+/** Someone on the company's side who sits in on an interview and gets the invite. */
+export interface Interviewer {
+  name: string;
+  /** Where the invite goes. The default "Hiring Manager" placeholder has none. */
+  email?: string;
+}
+
+/** Interviewers as saved; early bookings stored names only. */
+export const toInterviewers = (list: readonly (Interviewer | string)[] | undefined): Interviewer[] =>
+  (list ?? []).map((i) => (typeof i === "string" ? { name: i } : i));
 
 export interface Interview extends InterviewDetails {
   stage: InterviewStage;
