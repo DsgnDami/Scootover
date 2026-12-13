@@ -14,6 +14,7 @@ const COMPANY: AppSide = {
     { key: "candidates", label: "Candidates", href: "/company/candidates", icon: "user-star", tone: "dark", built: true },
     { key: "interviews", label: "Interviews", href: "/company/interviews", icon: "interviews", tone: "dark", built: true },
     { key: "contracts", label: "Contracts", href: "/company/contracts", icon: "seal-check", tone: "colour", built: true },
+    { key: "marketplace", label: "Marketplace", href: "/company/marketplace", icon: "store", tone: "dark", built: true },
     { key: "analytics", label: "Analytics", href: "/company/analytics", icon: "analytics", tone: "dark" },
   ],
   titles: [
@@ -22,6 +23,7 @@ const COMPANY: AppSide = {
     ["/company/candidates", "Candidates"],
     ["/company/interviews", "Interviews"],
     ["/company/contracts", "Contracts"],
+    ["/company/marketplace", "Marketplace"],
     ["/company/profile", "Profile"],
   ],
   tour: {

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
+import { findTool } from "@/lib/assessments";
 import { useState } from "react";
 import { useRecruiter } from "@/components/company/recruiter-summary";
 import { CandidateTile, DemoButton, FormatLabel, TRACK_HATCH } from "@/components/hiring/bits";
@@ -306,7 +307,10 @@ function CandidateInterview({ entry, onOpen }: { entry: HiringEntry; onOpen: (ki
                 onDone={() => updateInterview({ doneAt: now() })}
               />
               {c.interviews.length > 1 && !interview.doneAt && (
-                <p className="text-[12px] leading-[18px] text-muted">{INTERVIEW_STAGE_NAME[interview.stage]}</p>
+                <p className="text-[12px] leading-[18px] text-muted">
+                  {INTERVIEW_STAGE_NAME[interview.stage]}
+                  {findTool(interview.assessment) && ` · ${findTool(interview.assessment)?.name}`}
+                </p>
               )}
             </div>
             <div className="max-lg:absolute max-lg:top-7 max-lg:right-6">

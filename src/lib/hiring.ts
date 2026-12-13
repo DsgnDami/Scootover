@@ -30,6 +30,8 @@ export interface InterviewDetails {
   link?: string;
   /** Where an in-person interview happens. */
   address?: string;
+  /** Marketplace tool used for an extra technical round (see lib/assessments). */
+  assessment?: string;
   interviewers?: Interviewer[];
   notes?: string;
 }

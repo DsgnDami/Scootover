@@ -1,5 +1,6 @@
 "use client";
 
+import { findTool } from "@/lib/assessments";
 import { useMemo } from "react";
 import { type PostBid, type Signed, useCompany } from "./company";
 import { INTERVIEW_STAGE_NAME } from "./hiring";
@@ -51,7 +52,7 @@ function forRecruiter(bid: PostBid, title: string, company: string, currency: st
     const cid = c.candidate.id;
     c.interviews.forEach((iv, i) => {
       add(`${cid}:iv${i}`, iv.requestedAt, `${company} wants to interview ${name}`,
-        `${INTERVIEW_STAGE_NAME[iv.stage]} requested for ${longDate(iv.at)} (${iv.format === "In person" && iv.address ? `in person at ${iv.address}` : iv.format}) for ${title}.`);
+        `${INTERVIEW_STAGE_NAME[iv.stage]}${findTool(iv.assessment) ? ` on ${findTool(iv.assessment)?.name}` : ""} requested for ${longDate(iv.at)} (${iv.format === "In person" && iv.address ? `in person at ${iv.address}` : iv.format}) for ${title}.`);
       add(`${cid}:iv${i}:done`, iv.doneAt, `${name} finished the ${INTERVIEW_STAGE_NAME[iv.stage].toLowerCase()}`,
         `${company} completed the interview for ${title}.`);
     });

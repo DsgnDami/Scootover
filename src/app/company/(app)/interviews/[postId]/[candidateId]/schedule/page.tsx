@@ -1,12 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Field, input, invalid } from "@/components/company/post-fields";
+import { ToolPicker } from "@/components/hiring/assessment-tools";
 import { HiringHeader, NotFound } from "@/components/hiring/bits";
 import { InterviewPlace, useInterviewPlace } from "@/components/hiring/interview-place";
 import { Button } from "@/components/ui/button";
+import { findTool, marketplaceHref, suggestedTools } from "@/lib/assessments";
 import { useCompany } from "@/lib/company";
 import {
   currentInterview,
@@ -156,7 +158,10 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
   const previous = currentInterview(c);
   const backHref = interviewsHref(post.id, candidate.id);
   const [slots] = useState(suggestedSlots);
-  const [stage, setStage] = useState<InterviewStage>("final");
+  const params = useSearchParams();
+  const [stage, setStage] = useState<InterviewStage>(params.get("stage") === "technical" ? "technical" : "final");
+  const [tool, setTool] = useState(findTool(params.get("tool") ?? undefined)?.id);
+  const [tools] = useState(() => suggestedTools(post.field, tool));
   const [people, setPeople] = useState<Interviewer[]>(
     previous?.interviewers?.length ? toInterviewers(previous.interviewers) : [{ name: "Hiring Manager" }],
   );
@@ -205,6 +210,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
                 interviewers: people,
                 ...(isVideo && { platform, link: link.trim() }),
                 ...(isInPerson && { address: place.address }),
+                ...(stage === "technical" && tool && { assessment: tool }),
                 requestedAt: new Date().toISOString(),
               },
             ],
@@ -216,6 +222,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
 
   const summary = [
     ["Stage", INTERVIEW_STAGE_NAME[stage]],
+    ...(stage === "technical" ? [["Technical test", findTool(tool)?.name ?? "Run by your team"]] : []),
     ["Time", at ? `${weekdayDate(at)}, ${time24(at)}` : "Not chosen"],
     [people.length > 1 ? "Interviewers" : "Interviewer", people.map((p) => p.name).join(", ") || "Not chosen"],
     ["Interview format", formatLabel(format)],
@@ -258,6 +265,21 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
               })}
             </div>
           </fieldset>
+
+          {stage === "technical" && (
+            <section className="-mt-4 flex flex-col gap-2 sm:-mt-8">
+              <h2 className="text-body-medium text-strong">Pick a tool for the technical round</h2>
+              <p className="mb-3 text-[14px] leading-[22px] text-tertiary">
+                Suggested for {post.field || "this role"} from the Scootover Marketplace.
+              </p>
+              <ToolPicker
+                tools={tools}
+                value={tool}
+                onChange={setTool}
+                moreHref={marketplaceHref(post.id, candidate.id)}
+              />
+            </section>
+          )}
 
           <section className="flex flex-col gap-5">
             <h2 className="text-body-medium text-strong">2 · Who is interviewing?</h2>
