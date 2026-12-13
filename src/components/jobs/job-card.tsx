@@ -51,20 +51,6 @@ export function JobCard({
           <p className={`text-trim w-[103px] text-[14px] leading-6 ${dark ? "text-disabled" : "text-tertiary"}`}>
             Listed: {job.listed}
           </p>
-          {!dark && (
-            <button
-              type="button"
-              aria-label={`Bid on ${job.title}`}
-              title="Place a bid"
-              onClick={(e) => {
-                e.stopPropagation();
-                onView();
-              }}
-              className="hidden size-6 group-hover:block focus-visible:block"
-            >
-              <Image src="/icons/app/coins.svg" alt="" width={24} height={24} />
-            </button>
-          )}
         </div>
       </div>
 
