@@ -93,7 +93,7 @@ function LogoUpload() {
 /** Figma frames 376 / 377 / 400 — company profile. Edits save as you go. */
 export default function CompanyProfilePage() {
   const { state, ready, updateProfile } = useCompany();
-  const { name, bio, email, website, industry } = state.profile;
+  const { name, bio, email, website, industry, address = "" } = state.profile;
 
   if (!ready) return null;
 
@@ -148,6 +148,18 @@ export default function CompanyProfilePage() {
                   className="min-w-0 flex-1 bg-transparent px-1 text-small text-primary outline-none placeholder:text-placeholder"
                 />
               </span>
+            </div>
+            <div className="flex flex-col gap-3">
+              <FieldLabel htmlFor="company-address">Office address (optional)</FieldLabel>
+              <input
+                id="company-address"
+                value={address}
+                maxLength={200}
+                autoComplete="street-address"
+                placeholder="Used for in-person interviews"
+                onChange={(e) => updateProfile({ address: e.target.value })}
+                className="h-12 rounded-[10px] border border-border-control bg-surface px-[15px] text-small text-primary shadow-control outline-none placeholder:text-placeholder focus:border-accent"
+              />
             </div>
             <div className="flex flex-col gap-3">
               <FieldLabel htmlFor="company-industry">Industry</FieldLabel>

@@ -296,7 +296,7 @@ function CandidateInterview({ entry, onOpen }: { entry: HiringEntry; onOpen: (ki
             </div>
             <div className="text-[14px] leading-5 break-words text-ink">{post.title}</div>
             <div className="lg:pr-0!">
-              <FormatLabel format={interview.format} platform={interview.platform} />
+              <FormatLabel format={interview.format} platform={interview.platform} address={interview.address} />
             </div>
             <div className="lg:pr-0!">
               <Status
@@ -495,6 +495,7 @@ export default function InterviewsPage() {
             patchInterview({
               platform: undefined,
               link: undefined,
+              address: undefined,
               ...details,
               requestedAt: new Date().toISOString(),
               acceptedAt: undefined,

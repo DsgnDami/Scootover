@@ -28,6 +28,8 @@ export interface InterviewDetails {
   email: string;
   platform?: VideoPlatform;
   link?: string;
+  /** Where an in-person interview happens. */
+  address?: string;
   interviewers?: Interviewer[];
   notes?: string;
 }

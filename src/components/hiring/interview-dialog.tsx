@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { InterviewPlace, useInterviewPlace } from "@/components/hiring/interview-place";
 import { useMemo, useState } from "react";
 import { Field, input, invalid, SelectBox } from "@/components/company/post-fields";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/hiring";
 import { CandidateTile, PlatformLogo } from "./bits";
 
-type Errors = Partial<Record<"when" | "email" | "link", string>>;
+type Errors = Partial<Record<"when" | "email" | "link" | "place", string>>;
 
 /** Figma frame 416 — ask a candidate to an interview, or move one that's already booked. */
 export function InterviewDialog({
@@ -46,6 +47,7 @@ export function InterviewDialog({
   const [link, setLink] = useState(initial?.link ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [errors, setErrors] = useState<Errors>({});
+  const place = useInterviewPlace(initial?.format === "In person" ? initial.address : undefined);
   const isVideo = format === "Video Call";
 
   const submit = () => {
@@ -55,17 +57,20 @@ export function InterviewDialog({
     else if (!at) next.when = "That time doesn’t exist in this time zone";
     else if (Date.parse(at) <= Date.now()) next.when = "Choose a time in the future";
     if (!isEmail(email)) next.email = "Enter a valid email address";
+    if (format === "In person" && !place.address) next.place = "Enter the address";
     if (isVideo && linkPlatform(link) !== platform) {
       next.link = `Enter a ${PLATFORM_NAME[platform]} link starting with https://`;
     }
     setErrors(next);
     if (!at || Object.keys(next).length) return;
+    if (format === "In person") place.save();
     onSubmit({
       format,
       at,
       timeZone,
       email: email.trim(),
       ...(isVideo && { platform, link: link.trim() }),
+      ...(format === "In person" && { address: place.address }),
       interviewers: initial?.interviewers,
       notes: notes.trim() || undefined,
     });
@@ -180,6 +185,12 @@ export function InterviewDialog({
             />
           </Field>
         </div>
+
+        {format === "In person" && (
+          <div className="sm:mt-4">
+            <InterviewPlace fields={place.fields} error={errors.place} />
+          </div>
+        )}
 
         {isVideo && (
           <div className="flex flex-col gap-6 sm:mt-4">

@@ -19,6 +19,8 @@ export interface CompanyProfile {
   /** Uploaded logo as a small data URL. */
   logo?: string;
   location?: { countryCode: string; city: string; county: string };
+  /** Office street address, used for in-person interviews. */
+  address?: string;
 }
 
 /** One company's account. */

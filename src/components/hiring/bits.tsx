@@ -47,14 +47,27 @@ export function PlatformLogo({ platform, zoomWidth }: { platform: VideoPlatform;
 }
 
 /** "▢ Video Call [zoom]" */
-export function FormatLabel({ format, platform }: { format: InterviewFormat; platform?: VideoPlatform }) {
+export function FormatLabel({
+  format,
+  platform,
+  address,
+}: {
+  format: InterviewFormat;
+  platform?: VideoPlatform;
+  address?: string;
+}) {
   return (
-    <span className="flex items-center gap-2.5">
-      <span className="flex items-center gap-1.5 text-[14px] leading-6 whitespace-nowrap text-[#18181b]">
-        {format === "Video Call" && <Image src="/hiring/video-14.svg" alt="" width={14} height={14} />}
-        {format}
+    <span className="flex flex-col gap-0.5">
+      <span className="flex items-center gap-2.5">
+        <span className="flex items-center gap-1.5 text-[14px] leading-6 whitespace-nowrap text-[#18181b]">
+          {format === "Video Call" && <Image src="/hiring/video-14.svg" alt="" width={14} height={14} />}
+          {format}
+        </span>
+        {platform && <PlatformBadge platform={platform} />}
       </span>
-      {platform && <PlatformBadge platform={platform} />}
+      {format === "In person" && address && (
+        <span className="text-[12px] leading-[18px] break-words text-tertiary">{address}</span>
+      )}
     </span>
   );
 }

@@ -88,6 +88,7 @@ function CalendarEvent({
               {interview.format}
             </p>
             {interview.platform && <PlatformLogo platform={interview.platform} zoomWidth={32} />}
+            {interview.format === "In person" && interview.address && <p className="break-words">{interview.address}</p>}
           </div>
           {!interview.startedAt && (
             <button

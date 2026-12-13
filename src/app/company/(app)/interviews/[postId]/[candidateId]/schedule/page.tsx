@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, input, invalid } from "@/components/company/post-fields";
 import { HiringHeader, NotFound } from "@/components/hiring/bits";
+import { InterviewPlace, useInterviewPlace } from "@/components/hiring/interview-place";
 import { Button } from "@/components/ui/button";
 import { useCompany } from "@/lib/company";
 import {
@@ -163,7 +164,8 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
   const [link, setLink] = useState(previous?.link ?? "");
   const [slot, setSlot] = useState<string | undefined>(slots[0]);
   const [custom, setCustom] = useState("");
-  const [errors, setErrors] = useState<{ names?: string; link?: string; time?: string }>({});
+  const place = useInterviewPlace(previous?.format === "In person" ? previous.address : undefined);
+  const [errors, setErrors] = useState<{ names?: string; link?: string; place?: string; time?: string }>({});
 
   const city = state.profile.location?.city;
   const formatLabel = (f: InterviewFormat) => (f === "In person" && city ? `In person · ${city} office` : f);
@@ -172,10 +174,12 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
 
   const send = () => {
     const isVideo = format === "Video Call";
+    const isInPerson = format === "In person";
     const platform = linkPlatform(link);
     const next = {
       ...(!people.length && { names: "Add at least one interviewer" }),
       ...(isVideo && !platform && { link: "Enter a Zoom or Google Meet link starting with https://" }),
+      ...(isInPerson && !place.address && { place: "Enter the address" }),
       ...(!at
         ? { time: "Choose a time" }
         : Date.parse(at) <= Date.now() && { time: "Choose a time in the future" }),
@@ -183,6 +187,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
     setErrors(next);
     if (!at || Object.keys(next).length) return;
     onSent();
+    if (isInPerson) place.save();
     updateCandidate(post.id, candidate.id, (x) =>
       // Ignore a second click: only book once the last interview is done.
       currentInterview(x)?.doneAt
@@ -199,6 +204,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
                 email: previous?.email ?? candidate.email,
                 interviewers: people,
                 ...(isVideo && { platform, link: link.trim() }),
+                ...(isInPerson && { address: place.address }),
                 requestedAt: new Date().toISOString(),
               },
             ],
@@ -213,6 +219,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
     ["Time", at ? `${weekdayDate(at)}, ${time24(at)}` : "Not chosen"],
     [people.length > 1 ? "Interviewers" : "Interviewer", people.map((p) => p.name).join(", ") || "Not chosen"],
     ["Interview format", formatLabel(format)],
+    ...(format === "In person" ? [["Address", place.address || "Not chosen"]] : []),
   ];
 
   return (
@@ -298,6 +305,7 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
                 </Field>
               </div>
             )}
+            {format === "In person" && <InterviewPlace fields={place.fields} error={errors.place} />}
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
               {slots.map((s) => {
                 const on = slot === s;
