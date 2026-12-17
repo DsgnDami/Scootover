@@ -4,7 +4,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo } from "reac
 import { COUNTRIES } from "@/components/onboarding/countries";
 import { type Candidate, MAX_RELEASED } from "./candidates";
 import type { Signature } from "./contracts";
-import { checksComplete, type EscrowRelease, type HiringCandidate, isOpen, newReference } from "./hiring";
+import {
+  checksComplete,
+  type EscrowRelease,
+  type HiringCandidate,
+  isOpen,
+  MAX_ROUNDS,
+  newPortalToken,
+  newReference,
+} from "./hiring";
 import type { JobPost, PostContext, PostStatus } from "./job-posts";
 import { useSharedState } from "./shared-store";
 import type { TourStatus } from "./workspace";
@@ -84,6 +92,17 @@ export interface PostBid {
   /** The company has opened the submitted candidates. */
   candidatesSeen?: boolean;
   release?: EscrowRelease;
+  /** How many interview rounds the company wants for this job (default DEFAULT_ROUNDS). */
+  interviewRounds?: number;
+  /** The company's rating of the recruiter once someone is hired. */
+  rating?: RecruiterRating;
+}
+
+export interface RecruiterRating {
+  /** 1 to 5. */
+  stars: number;
+  comment?: string;
+  at: string;
 }
 
 /** The recruiter can start once both sides have signed and the fee is in escrow. */
@@ -165,9 +184,13 @@ interface CompanyContextValue {
   updateCandidate: (postId: string, candidateId: string, fn: (c: HiringCandidate) => HiringCandidate) => void;
   /**
    * Hires the candidate, closes the job, turns down its other candidates and releases the
-   * recruiter's fee. Does nothing unless the checks are complete, the offer is accepted and the contract is sent.
+   * recruiter's fee. Does nothing unless the checks are complete, the offer is accepted and the contract is signed by both sides.
    */
   hireCandidate: (postId: string, candidateId: string) => void;
+  /** Sets how many interview rounds the job has (1 to MAX_ROUNDS). */
+  setInterviewRounds: (postId: string, rounds: number) => void;
+  /** Rates the recruiter once a candidate is hired. */
+  rateRecruiter: (postId: string, stars: number, comment?: string) => void;
   dismissTip: (tip: string) => void;
   updateProfile: (patch: Partial<CompanyProfile>) => void;
   setFormDraft: (post: JobPost | undefined) => void;
@@ -354,7 +377,12 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
               ...b,
               candidates: candidates
                 .slice(0, MAX_RELEASED)
-                .map((candidate) => ({ candidate, submittedAt: new Date().toISOString(), interviews: [] })),
+                .map((candidate) => ({
+                  candidate,
+                  submittedAt: new Date().toISOString(),
+                  interviews: [],
+                  portalToken: newPortalToken(),
+                })),
             },
       ),
     markCandidatesSeen: (postId) => patchHiring(postId, (b) => ({ ...b, candidatesSeen: true })),
@@ -371,7 +399,10 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
         const bid = s.bids.find((b) => b.postId === postId && b.status === "accepted");
         const hire = bid?.candidates.find((c) => c.candidate.id === candidateId);
         if (!account?.posts.some((p) => p.id === postId) || !bid || !hire || bid.release || !isAgreementActive(bid)) return s;
-        if (!isOpen(hire) || !checksComplete(hire) || !hire.offer?.acceptedAt || !hire.contract) return s;
+        const contract = hire.contract;
+        if (!isOpen(hire) || !checksComplete(hire) || !hire.offer?.acceptedAt || !contract?.companySigned || !contract.candidateSigned) {
+          return s;
+        }
         const candidates = bid.candidates.map((c) => {
           if (c === hire) return { ...c, hiredAt: now };
           return isOpen(c) ? { ...c, rejected: { at: now, message: "The company hired another candidate." } } : c;
@@ -389,6 +420,14 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
+    setInterviewRounds: (postId, rounds) =>
+      patchHiring(postId, (b) => ({ ...b, interviewRounds: Math.min(MAX_ROUNDS, Math.max(1, Math.round(rounds))) })),
+    rateRecruiter: (postId, stars, comment) =>
+      patchHiring(postId, (b) =>
+        b.release
+          ? { ...b, rating: { stars: Math.min(5, Math.max(1, Math.round(stars))), comment: comment?.trim() || undefined, at: new Date().toISOString() } }
+          : b,
+      ),
     dismissTip: (tip) => set((p) => ({ ...p, seenTips: [...p.seenTips.filter((t) => t !== tip), tip] })),
     updateProfile: (patch) => set((p) => ({ ...p, profile: { ...p.profile, ...patch } })),
     setFormDraft: (formDraft) => set((p) => ({ ...p, formDraft })),

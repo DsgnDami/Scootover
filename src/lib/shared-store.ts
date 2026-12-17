@@ -49,7 +49,8 @@ export function useSyncStatus() {
 // ---- Polling ----------------------------------------------------------------------------------
 
 async function poll() {
-  if (polling) return;
+  // The candidate portal reads only its own record, through /api/portal.
+  if (polling || window.location.pathname.startsWith("/portal/")) return;
   polling = true;
   const startedAt = Date.now();
   try {

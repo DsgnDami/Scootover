@@ -49,6 +49,10 @@ export interface WorkspaceState {
   shortlisted: string[];
   /** Earnings already moved into the wallet balance (in contract currency). */
   movedToWallet: number;
+  /** Reward tiers whose bonus tokens have been claimed. */
+  claimedTiers: string[];
+  /** Scooty updates the recruiter has dismissed, by notification id. */
+  dismissedUpdates: string[];
 }
 
 export const STARTING_TOKENS = 5;
@@ -65,6 +69,8 @@ const INITIAL: WorkspaceState = {
   deletedCandidates: [],
   shortlisted: [],
   movedToWallet: 0,
+  claimedTiers: [],
+  dismissedUpdates: [],
 };
 
 const addDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -140,6 +146,9 @@ interface WorkspaceContextValue {
   /** Total released from escrow across placements. */
   earnings: number;
   moveEarningsToWallet: () => void;
+  /** Adds a reward tier's bonus tokens, once per tier. */
+  claimReward: (tier: string, tokens: number) => void;
+  dismissUpdate: (id: string) => void;
   /** Clears data for visitors who never signed in (log out). Signed-in recruiters keep theirs. */
   resetWorkspace: () => void;
   startTour: () => void;
@@ -193,7 +202,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           const { release } = bid;
           return {
             ...c,
-            released: bid.candidates.map(toCandidateProgress),
+            released: bid.candidates.map((x) => toCandidateProgress(x, bid.interviewRounds)),
             payment: release && {
               reference: release.reference,
               paidAt: release.paidAt,
@@ -279,6 +288,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       })),
     earnings,
     moveEarningsToWallet: () => set((p) => ({ ...p, movedToWallet: earnings })),
+    claimReward: (tier, tokens) =>
+      set((p) =>
+        p.claimedTiers.includes(tier) ? p : { ...p, tokens: p.tokens + tokens, claimedTiers: [...p.claimedTiers, tier] },
+      ),
+    dismissUpdate: (id) =>
+      set((p) => ({ ...p, dismissedUpdates: [...p.dismissedUpdates.filter((x) => x !== id), id].slice(-200) })),
     resetWorkspace: () =>
       setAll((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== "guest"))),
     companyBidFor,

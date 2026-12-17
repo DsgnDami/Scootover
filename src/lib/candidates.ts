@@ -116,6 +116,10 @@ export interface CandidateProgress {
   rejected?: boolean;
   feedback?: string;
   interviewDate?: string;
+  /** Time zone the current interview was booked in. */
+  interviewTimeZone?: string;
+  /** Which round the current interview is, when and whether it's confirmed. */
+  interviewLabel?: string;
   /** ISO date each stage was reached, by stage index. */
   dates: Partial<Record<StageIndex, string>>;
 }

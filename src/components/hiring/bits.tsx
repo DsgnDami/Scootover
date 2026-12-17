@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CandidatePhoto } from "@/components/candidates/candidate-photo";
 import type { Candidate } from "@/lib/candidates";
-import { type InterviewFormat, PLATFORM_NAME, type VideoPlatform } from "@/lib/hiring";
+import { type InterviewFormat, MAX_ROUNDS, PLATFORM_NAME, type VideoPlatform } from "@/lib/hiring";
 
 type Person = Pick<Candidate, "name" | "photo">;
 
@@ -147,5 +147,68 @@ export function HatchedPage({ className = "", children }: { className?: string; 
       ))}
       <div className="relative flex w-full justify-center">{children}</div>
     </div>
+  );
+}
+
+/** How many interview rounds the job has. Rounds already booked can't be removed. */
+export function RoundsStepper({
+  value,
+  min = 1,
+  onChange,
+}: {
+  value: number;
+  min?: number;
+  onChange: (rounds: number) => void;
+}) {
+  const step =
+    "flex size-[30px] items-center justify-center rounded-[7px] border border-border-divider text-[16px] text-ink hover:bg-canvas disabled:opacity-40";
+  return (
+    <div className="flex items-center gap-3 text-[14px] leading-6 text-tertiary">
+      <span>Interview rounds for this job</span>
+      <button
+        type="button"
+        aria-label="Fewer interview rounds"
+        disabled={value <= Math.max(1, min)}
+        onClick={() => onChange(value - 1)}
+        className={step}
+      >
+        −
+      </button>
+      <span aria-live="polite" className="w-4 text-center text-body-medium text-strong">
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label="More interview rounds"
+        disabled={value >= MAX_ROUNDS}
+        onClick={() => onChange(value + 1)}
+        className={step}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+/** Lets Scooty draft the form. The company still reviews it and presses Send. */
+export function ScootyFillButton({ onClick, label = "Let Scooty fill this in" }: { onClick: () => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-10 items-center gap-2 rounded-lg bg-selected pr-4 pl-1.5 text-button text-success shadow-input hover:brightness-[0.97]"
+    >
+      <Image src="/scooty/scooty-head.png" alt="" width={28} height={28} className="size-7 rounded-md object-cover" />
+      {label}
+    </button>
+  );
+}
+
+export function ScootyDraftNote() {
+  return (
+    <p role="status" className="rounded-lg bg-mint-light p-3.5 text-small text-success">
+      Scooty filled this in from the last round and the next free slots. Check it over, change anything you like,
+      then press Send. Nothing goes out until you do.
+    </p>
   );
 }

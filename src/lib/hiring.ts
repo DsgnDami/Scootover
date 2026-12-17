@@ -53,6 +53,23 @@ export interface Interview extends InterviewDetails {
   acceptedAt?: string;
   startedAt?: string;
   doneAt?: string;
+  /** Set each time the company moves it, so both sides hear about the new time. */
+  rescheduledAt?: string;
+  /** The candidate asked for another time through their portal. */
+  rescheduleRequest?: { proposedAt: string; note?: string; at: string };
+}
+
+/** Typed-name signature with the moment it was made. */
+export interface NameSignature {
+  name: string;
+  at: string;
+}
+
+/** A message in the candidate portal thread. */
+export interface PortalMessage {
+  from: "company" | "candidate";
+  text: string;
+  at: string;
 }
 
 /** One thing the candidate has to send during pre-hire checks. */
@@ -70,6 +87,10 @@ export interface Letter {
   /** Name of an uploaded file. Files aren't stored until a backend exists. */
   fileName?: string;
   recruiterNotified?: boolean;
+  /** The company's signature: employment contracts must be signed before they're sent. */
+  companySigned?: NameSignature;
+  /** The candidate's signed copy, returned through their portal. */
+  candidateSigned?: NameSignature & { fileName?: string };
 }
 
 /** A submitted candidate and where the company is with them. */
@@ -82,11 +103,25 @@ export interface HiringCandidate {
   /** The company is holding this candidate while it compares others. */
   kept?: boolean;
   rejected?: { at: string; message: string };
-  checks?: { requestedAt: string; items: CheckItem[] };
+  checks?: { requestedAt: string; items: CheckItem[]; /** When the latest document came in. */ receivedAt?: string };
   offer?: Letter & { acceptedAt?: string };
   contract?: Letter;
   hiredAt?: string;
+  /** Secret part of the candidate's portal link (/portal/<token>). */
+  portalToken?: string;
+  /** Back-and-forth with the candidate through their portal. */
+  messages?: PortalMessage[];
 }
+
+/** Hard to guess: the portal link is the only key to the candidate's documents. */
+export const newPortalToken = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID().replace(/-/g, "")
+    : Array.from({ length: 4 }, () => Math.random().toString(36).slice(2)).join("");
+
+/** Default number of interview rounds: a screening call and a final interview. */
+export const DEFAULT_ROUNDS = 2;
+export const MAX_ROUNDS = 5;
 
 /** The fee released from escrow when a candidate is hired. */
 export interface EscrowRelease {
@@ -102,6 +137,21 @@ export interface EscrowRelease {
 export const newReference = () => Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(8, "0");
 
 export const currentInterview = (c: HiringCandidate) => c.interviews.at(-1);
+
+/** Rounds planned for a job: what the company chose, or more if it has already run more. */
+export const plannedRounds = (c: HiringCandidate, chosen?: number) => Math.max(chosen ?? DEFAULT_ROUNDS, c.interviews.length);
+
+/** The last planned round (or a final interview) is done, so it's time to decide whether to hire. */
+export function allRoundsDone(c: HiringCandidate, chosen?: number) {
+  const last = currentInterview(c);
+  return !!last?.doneAt && (last.stage === "final" || c.interviews.length >= plannedRounds(c, chosen));
+}
+
+/** A made-up Google Meet link for Scooty's drafts, until calendars are connected. */
+export function scootyMeetLink() {
+  const letters = (n: number) => Array.from({ length: n }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
+  return `https://meet.google.com/${letters(3)}-${letters(4)}-${letters(3)}`;
+}
 
 export const checksComplete = (c: HiringCandidate) => !!c.checks && c.checks.items.every((i) => i.fileName);
 
@@ -123,23 +173,39 @@ export const COMPANY_STAGES = [
 /** When each company stage was reached, in COMPANY_STAGES order. */
 export function companyStageDates(c: HiringCandidate): (string | undefined)[] {
   const [first] = c.interviews;
-  return [first?.requestedAt, first?.acceptedAt, first?.startedAt, c.offer?.sentAt, c.offer?.acceptedAt, c.hiredAt];
+  const now = currentInterview(c);
+  return [now?.requestedAt, now?.acceptedAt, first?.startedAt, c.offer?.sentAt, c.offer?.acceptedAt, c.hiredAt];
 }
 
 /** Index of the furthest company stage reached, or -1 before any interview is requested. */
 export const companyStage = (c: HiringCandidate) => companyStageDates(c).findLastIndex(Boolean);
 
 /** The same progress in the shape the recruiter's pipeline shows. */
-export function toCandidateProgress(c: HiringCandidate): CandidateProgress {
+export function toCandidateProgress(c: HiringCandidate, rounds = DEFAULT_ROUNDS): CandidateProgress {
   const [first] = c.interviews;
+  // Dates and labels follow the latest interview, so reschedules and later rounds show up.
+  const now = currentInterview(c);
   // The recruiter has no "accepted" step: an interview stays "requested" until it starts.
   const reached = [c.submittedAt, first?.requestedAt, first?.startedAt, c.offer?.sentAt, c.offer?.acceptedAt, c.hiredAt];
   const dates = Object.fromEntries(reached.flatMap((date, i) => (date ? [[i, date]] : [])));
+  const round = c.interviews.length;
+  const total = Math.max(rounds, round);
+  const name = now ? `${INTERVIEW_STAGE_NAME[now.stage]} ${round}/${total}` : undefined;
   return {
     candidateId: c.candidate.id,
     stage: reached.findLastIndex(Boolean) as StageIndex,
-    interviewRound: c.interviews.some((i) => i.stage === "final") ? 2 : 1,
-    interviewDate: first?.at,
+    interviewRound: now?.stage === "final" ? 2 : 1,
+    interviewDate: now?.at,
+    interviewTimeZone: now?.timeZone,
+    interviewLabel: !now
+      ? undefined
+      : now.doneAt
+        ? `${name} done`
+        : now.startedAt
+          ? `${name} in progress`
+          : `${name} · ${interviewWhen(now.at, now.timeZone)}${
+              now.rescheduleRequest ? " · moving" : now.acceptedAt ? " · confirmed" : " · awaiting reply"
+            }`,
     rejected: !!c.rejected,
     feedback: c.rejected?.message,
     dates,
@@ -154,15 +220,45 @@ export const isSameDay = (a: Date, b: Date) => startOfDay(a) === startOfDay(b);
 export const canStart = (i: Interview) =>
   !!i.acceptedAt && !i.startedAt && startOfDay(new Date(i.at)) <= startOfDay(new Date());
 
-/** "2:00PM" */
-export const clockTime = (iso: string) =>
-  new Date(iso)
-    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-    .replace(/\s/g, "");
+/*
+ * Dates and times read the same everywhere: day before month, 24-hour clock.
+ */
 
-/** "Aug 1, 2025" */
+/** "14:00" */
+export const clockTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/** "1 Aug 2025" */
 export const monthDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" });
+
+const validZone = (timeZone?: string) => {
+  if (!timeZone) return undefined;
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone });
+    return timeZone;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * "Mon 14 Dec 2026, 10:00 GMT": an interview time as booked, in the time zone it was
+ * booked in, so the company, recruiter and candidate all see the same thing.
+ */
+export function interviewWhen(iso: string, timeZone?: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Date to be confirmed";
+  const zone = validZone(timeZone);
+  const date = d
+    .toLocaleDateString("en-GB", { timeZone: zone, weekday: "short", day: "numeric", month: "short", year: "numeric" })
+    .replace(",", "");
+  const time = d.toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
+  const name = new Intl.DateTimeFormat("en-GB", { timeZone: zone, timeZoneName: "short" })
+    .formatToParts(d)
+    .find((p) => p.type === "timeZoneName")?.value;
+  return `${date}, ${time}${name ? ` ${name}` : ""}`;
+}
 
 /** "Thu 8 Oct" */
 export const weekdayDate = (iso: string) =>

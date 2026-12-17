@@ -171,7 +171,11 @@ export default function AnalyticsPage() {
         <section className="flex w-full flex-col gap-10 overflow-clip rounded-2xl bg-surface p-6 sm:p-10 lg:w-[589px]">
           <div className="flex items-start justify-between gap-4">
             <div className="flex w-[166px] flex-col gap-4">
-              <h2 className="text-title whitespace-nowrap text-strong">Revenue Earned</h2>
+              <h2 className="text-title whitespace-nowrap text-strong">
+                <Link href="/account/wallet" className="hover:underline">
+                  Revenue Earned
+                </Link>
+              </h2>
               <p className="text-small text-disabled">Your total earnings overtime.</p>
             </div>
             <PeriodButton />

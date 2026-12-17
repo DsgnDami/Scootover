@@ -5,10 +5,20 @@ import { useState } from "react";
 import { HiringHeader, NotFound } from "@/components/hiring/bits";
 import { Button } from "@/components/ui/button";
 import { countryName, useCompany } from "@/lib/company";
-import { type CheckItem, currentInterview, firstName, isOpen } from "@/lib/hiring";
+import { allRoundsDone, type CheckItem, firstName, isOpen } from "@/lib/hiring";
 import { type HiringEntry, interviewsHref, useCollapsedRail, useHiring } from "@/lib/use-hiring";
 
 const MAX_REFERENCES = 5;
+
+/** Checks the company can add on top of the standard identity and right-to-work checks. */
+const OPTIONAL_CHECKS = [
+  { id: "address", title: "Proof of address", detail: "Utility bill or bank statement from the last 3 months" },
+  { id: "criminal", title: "Criminal record check", detail: "Police certificate or vetting form" },
+  { id: "education", title: "Education & qualifications", detail: "Degree or certificate copies" },
+  { id: "employment", title: "Employment history", detail: "Last payslip or a letter from a previous employer" },
+  { id: "licence", title: "Professional licence or certification", detail: "For regulated roles" },
+  { id: "credit", title: "Credit check consent", detail: "Signed consent form, usually for finance roles" },
+] as const;
 
 function CheckRow({
   id,
@@ -69,6 +79,8 @@ function ChecksForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSent
   const first = firstName(candidate.name);
   const backHref = interviewsHref(post.id, candidate.id);
   const [references, setReferences] = useState(2);
+  const [extras, setExtras] = useState<string[]>([]);
+  const toggleExtra = (id: string) => setExtras((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
   const [wantsCustom, setWantsCustom] = useState(false);
   const [custom, setCustom] = useState("");
   const [error, setError] = useState("");
@@ -80,6 +92,7 @@ function ChecksForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSent
     const labels = [
       "Identity verification",
       "Right to work",
+      ...OPTIONAL_CHECKS.filter((x) => extras.includes(x.id)).map((x) => x.title),
       ...Array.from({ length: references }, (_, i) => `Reference ${i + 1}`),
     ];
     const extra = custom.trim();
@@ -114,7 +127,7 @@ function ChecksForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSent
               <h2 className="text-[12px] leading-[18px] font-semibold tracking-[0.5px] text-[#737373]">
                 1 · PRE-HIRE CHECKS
               </h2>
-              <p className="text-[14px] leading-6 text-muted">Goes to {first} in one request</p>
+              <p className="text-[14px] leading-6 text-muted">Choose what you need. Goes to {first}’s portal in one request</p>
             </div>
             <ul className="divide-y divide-[#e5e5e5]">
               <CheckRow
@@ -123,7 +136,7 @@ function ChecksForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSent
                 detail="Passport or national ID + selfie"
                 checked
               >
-                <Badge>Required</Badge>
+                <Badge>Standard · required</Badge>
               </CheckRow>
               <CheckRow
                 id="right-to-work"
@@ -136,8 +149,20 @@ function ChecksForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSent
                 }
                 checked
               >
-                <Badge>Required</Badge>
+                <Badge>Standard · required</Badge>
               </CheckRow>
+              {OPTIONAL_CHECKS.map((x) => (
+                <CheckRow
+                  key={x.id}
+                  id={x.id}
+                  title={x.title}
+                  detail={x.detail}
+                  checked={extras.includes(x.id)}
+                  onToggle={() => toggleExtra(x.id)}
+                >
+                  <Badge outlined>Optional</Badge>
+                </CheckRow>
+              ))}
               <CheckRow
                 id="references"
                 title="References"
@@ -217,7 +242,7 @@ function ChecksForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSent
           {/* Reworded from Figma to match the later steps: checks first, then the offer, then the contract. */}
           <ol className="flex flex-col gap-5 text-[14px] leading-6 text-ink">
             {[
-              `${first} gets one request with everything you’ve asked for.`,
+              `${first} gets one request in their secure portal with everything you’ve asked for.`,
               "Each check appears on the Interviews page as it comes in.",
               "Once they’re all in, you send the offer, then the employment contract.",
             ].map((text, i) => (
@@ -245,9 +270,8 @@ export default function PreHireChecksPage() {
   const entry = findEntry(postId, candidateId);
 
   if (!ready) return null;
-  const last = entry && currentInterview(entry.c);
   // Sending also fails these checks, so keep showing the form until Interviews opens.
-  if (!entry || (!sent && (!isOpen(entry.c) || last?.stage !== "final" || !last.doneAt || entry.c.checks))) {
+  if (!entry || (!sent && (!isOpen(entry.c) || !allRoundsDone(entry.c, entry.bid.interviewRounds) || entry.c.checks))) {
     return <NotFound what="Checks to start" href="/company/interviews" back="Back to interviews" />;
   }
   return <ChecksForm entry={entry} onSent={() => setSent(true)} />;

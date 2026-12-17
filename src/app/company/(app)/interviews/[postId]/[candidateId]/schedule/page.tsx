@@ -22,11 +22,15 @@ import {
   isOpen,
   linkPlatform,
   localTimeZone,
+  interviewWhen,
+  plannedRounds,
+  scootyMeetLink,
   suggestedSlots,
   time24,
   toInterviewers,
   weekdayDate,
 } from "@/lib/hiring";
+import { RoundsStepper, ScootyDraftNote, ScootyFillButton } from "@/components/hiring/bits";
 import { type HiringEntry, interviewsHref, useCollapsedRail, useHiring } from "@/lib/use-hiring";
 
 const HOUR = 3_600_000;
@@ -151,15 +155,20 @@ function Interviewers({ people, onChange }: { people: Interviewer[]; onChange: (
   );
 }
 
-function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSent: () => void }) {
+function ScheduleForm({ entry: { post, bid, c }, onSent }: { entry: HiringEntry; onSent: () => void }) {
   const router = useRouter();
-  const { state, updateCandidate } = useCompany();
+  const { state, updateCandidate, setInterviewRounds } = useCompany();
   const { candidate, interviews } = c;
   const previous = currentInterview(c);
   const backHref = interviewsHref(post.id, candidate.id);
   const [slots] = useState(suggestedSlots);
   const params = useSearchParams();
-  const [stage, setStage] = useState<InterviewStage>(params.get("stage") === "technical" ? "technical" : "final");
+  const total = plannedRounds(c, bid.interviewRounds);
+  const nextRound = interviews.length + 1;
+  const [stage, setStage] = useState<InterviewStage>(
+    params.get("stage") === "technical" || nextRound < total ? "technical" : "final",
+  );
+  const [drafted, setDrafted] = useState(false);
   const [tool, setTool] = useState(findTool(params.get("tool") ?? undefined)?.id);
   const [tools] = useState(() => suggestedTools(post.field, tool));
   const [people, setPeople] = useState<Interviewer[]>(
@@ -177,6 +186,19 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
   const at = slot ?? fromLocalInput(custom, localTimeZone());
   const rounds = interviews.filter((i) => i.doneAt).length;
 
+  // Scooty drafts the invite; the company still checks it and presses Send.
+  const scootyFill = () => {
+    const after = previous ? Date.parse(previous.at) : 0;
+    setStage(nextRound < Math.max(total, nextRound) ? "technical" : "final");
+    if (nextRound < total && !tool) setTool(tools[0]?.id);
+    setPeople(previous?.interviewers?.length ? toInterviewers(previous.interviewers) : [{ name: "Hiring Manager" }]);
+    setFormat("Video Call");
+    setLink(linkPlatform(previous?.link ?? "") ? previous!.link! : scootyMeetLink());
+    setSlot(slots.find((s) => Date.parse(s) > after) ?? slots[0]);
+    setErrors({});
+    setDrafted(true);
+  };
+
   const send = () => {
     const isVideo = format === "Video Call";
     const isInPerson = format === "In person";
@@ -187,7 +209,9 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
       ...(isInPerson && !place.address && { place: "Enter the address" }),
       ...(!at
         ? { time: "Choose a time" }
-        : Date.parse(at) <= Date.now() && { time: "Choose a time in the future" }),
+        : Date.parse(at) <= Date.now()
+          ? { time: "Choose a time in the future" }
+          : previous && Date.parse(at) <= Date.parse(previous.at) && { time: "Choose a time after the last round" }),
     };
     setErrors(next);
     if (!at || Object.keys(next).length) return;
@@ -223,7 +247,8 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
   const summary = [
     ["Stage", INTERVIEW_STAGE_NAME[stage]],
     ...(stage === "technical" ? [["Technical test", findTool(tool)?.name ?? "Run by your team"]] : []),
-    ["Time", at ? `${weekdayDate(at)}, ${time24(at)}` : "Not chosen"],
+    ["Round", `${nextRound} of ${Math.max(total, nextRound)}`],
+    ["Time", at ? interviewWhen(at, localTimeZone()) : "Not chosen"],
     [people.length > 1 ? "Interviewers" : "Interviewer", people.map((p) => p.name).join(", ") || "Not chosen"],
     ["Interview format", formatLabel(format)],
     ...(format === "In person" ? [["Address", place.address || "Not chosen"]] : []),
@@ -234,11 +259,20 @@ function ScheduleForm({ entry: { post, c }, onSent }: { entry: HiringEntry; onSe
       <HiringHeader
         candidate={candidate}
         title="Schedule next stage"
-        detail={`${candidate.name} · ${post.title} · Round ${rounds} passed`}
+        detail={`${candidate.name} · ${post.title} · Round ${rounds} passed · Booking round ${nextRound} of ${Math.max(total, nextRound)}`}
         backHref={backHref}
       />
       <div className="flex flex-col gap-[26px] min-[90rem]:flex-row min-[90rem]:items-start">
         <div className="flex w-full max-w-[876px] flex-col gap-10 rounded-2xl bg-surface p-5 sm:gap-[54px] sm:p-[54px]">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <RoundsStepper
+              value={Math.max(total, nextRound)}
+              min={nextRound}
+              onChange={(n) => setInterviewRounds(post.id, n)}
+            />
+            <ScootyFillButton onClick={scootyFill} />
+          </div>
+          {drafted && <ScootyDraftNote />}
           <fieldset>
             <legend className="mb-5 text-body-medium text-strong">1 · Which stage?</legend>
             <div className="flex flex-col gap-2.5 sm:flex-row">

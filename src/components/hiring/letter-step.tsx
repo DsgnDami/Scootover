@@ -47,6 +47,7 @@ export function LetterStep({
   sentLabel,
   startWith,
   offerToNotify = false,
+  signAs,
   onSend,
 }: {
   /** e.g. "Employment Contract" */
@@ -60,6 +61,8 @@ export function LetterStep({
   startWith: "upload" | "editor";
   /** Shows the "Send to" checkboxes. */
   offerToNotify?: boolean;
+  /** The company must sign before sending (employment contracts). Names who signs for. */
+  signAs?: { company: string; name: string };
   onSend: (letter: Letter) => void;
 }) {
   const [mode, setMode] = useState(startWith);
@@ -67,6 +70,9 @@ export function LetterStep({
   const [fileName, setFileName] = useState("");
   const [notify, setNotify] = useState(true);
   const [error, setError] = useState("");
+  const [signer, setSigner] = useState(signAs?.name ?? "");
+  const [agreed, setAgreed] = useState(false);
+  const signed = !signAs || (signer.trim().length > 1 && agreed);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const pick = (file?: File) => {
@@ -81,7 +87,7 @@ export function LetterStep({
     setError("");
   };
 
-  const ready = mode === "editor" ? hasText(html) : !!fileName;
+  const ready = (mode === "editor" ? hasText(html) : !!fileName) && signed;
   const notifying = letter ? letter.recruiterNotified : notify;
 
   return (
@@ -143,6 +149,46 @@ export function LetterStep({
         </>
       )}
 
+      {signAs && !letter && (
+        <fieldset className="flex max-w-[613px] flex-col gap-4 rounded-2xl border border-border-control p-5">
+          <legend className="px-1 text-body-medium text-strong">Sign before sending</legend>
+          <p className="text-[14px] leading-6 text-tertiary">
+            The contract goes to {name} with your signature. They sign and return it through their secure portal.
+          </p>
+          <label className="flex flex-col gap-2 text-[14px] text-tertiary">
+            Your full name
+            <input
+              value={signer}
+              onChange={(e) => setSigner(e.target.value)}
+              maxLength={80}
+              autoComplete="name"
+              className="h-11 rounded-lg border border-border-control px-3.5 font-display text-[18px] text-primary italic outline-none focus:border-accent"
+            />
+          </label>
+          <label className="flex cursor-pointer items-start gap-3 text-[14px] leading-6 text-ink">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-1 size-4 accent-[#00ca4e]"
+            />
+            I sign this employment contract on behalf of {signAs.company}.
+          </label>
+        </fieldset>
+      )}
+      {letter?.companySigned && (
+        <div className="flex max-w-[715px] flex-col gap-1 rounded-lg bg-mint-light p-3.5 text-[14px] leading-6 text-success">
+          <p>
+            Signed by {letter.companySigned.name} on {new Date(letter.companySigned.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.
+          </p>
+          <p>
+            {letter.candidateSigned
+              ? `${name} signed and returned it on ${new Date(letter.candidateSigned.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${letter.candidateSigned.fileName ? ` (${letter.candidateSigned.fileName})` : ""}.`
+              : `Waiting for ${name} to sign and return it through their portal.`}
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-col gap-6 sm:mt-4">
         {offerToNotify && (
           <div className="flex flex-wrap gap-x-8 gap-y-3 text-button text-success">
@@ -196,11 +242,13 @@ export function LetterStep({
             variant="primary-sm"
             className="w-full max-w-[299px]"
             disabled={!ready}
+            title={signAs && !signed ? "Sign the contract first" : undefined}
             onClick={() =>
               onSend({
                 sentAt: new Date().toISOString(),
                 ...(mode === "editor" ? { html } : { fileName }),
                 ...(offerToNotify && { recruiterNotified: notify }),
+                ...(signAs && { companySigned: { name: signer.trim(), at: new Date().toISOString() } }),
               })
             }
           >

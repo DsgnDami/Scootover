@@ -12,6 +12,8 @@ import { type ContractTab, ContractTabs } from "@/components/contracts/contract-
 import { OfferDrawer } from "@/components/contracts/offer-drawer";
 import { Pipeline } from "@/components/contracts/pipeline";
 import { PlacementModal } from "@/components/contracts/placement-modal";
+import { ScootyUpdates } from "@/components/contracts/scooty-updates";
+import { InterviewCalendar } from "@/components/hiring/interview-calendar";
 import { useCompany } from "@/lib/company";
 import { useJobs } from "@/lib/use-jobs";
 import { useWorkspace } from "@/lib/workspace";
@@ -57,6 +59,10 @@ export default function ContractPage() {
     return <ContractSigning job={job} contract={contract} onSigned={() => setTab("overview")} />;
   }
 
+  const companyBid = companyBidFor(jobId);
+  const calendarEntries = (companyBid?.candidates ?? [])
+    .filter((c) => c.interviews.length)
+    .map((c) => ({ post: { id: job.id, title: job.title }, c }));
   const offered = released.find((p) => !p.rejected && p.stage >= 3);
   const offerCandidate = findCandidate(offerFor ?? "");
   const placed = released.find((p) => p.stage === 5);
@@ -69,6 +75,24 @@ export default function ContractPage() {
       }`}
     >
       <ContractHeader job={job} backHref="/contracts" compact={tracking} />
+
+      {companyBid?.payment && !companyBid.release && (
+        <p role="status" className="flex w-fit max-w-[1201px] flex-wrap items-center gap-2 rounded-lg bg-mint-light px-4 py-3 text-small text-success">
+          <span className="font-medium">
+            {job.currency}
+            {companyBid.amount.toLocaleString("en-IE")} is in escrow.
+          </span>
+          {job.company.name} paid on{" "}
+          {new Date(companyBid.payment.paidAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. It’s
+          released to you when your candidate is hired.
+        </p>
+      )}
+      {companyBid && !companyBid.payment && companyBid.companySigned && (
+        <p className="w-fit rounded-lg bg-canvas px-4 py-3 text-small text-tertiary">
+          Waiting for {job.company.name} to pay your fee into escrow. We’ll tell you as soon as it’s there.
+        </p>
+      )}
+      <ScootyUpdates jobId={job.id} />
 
       <div className={`flex flex-col ${tracking ? "gap-[26px]" : "gap-[30px]"}`}>
         <div className="flex max-w-[1201px] flex-wrap items-end justify-between gap-4">
@@ -116,6 +140,9 @@ export default function ContractPage() {
               progress={released}
               onViewOffer={() => offered && setOfferFor(offered.candidateId)}
             />
+            {calendarEntries.length > 0 && (
+              <InterviewCalendar entries={calendarEntries} title="Interview calendar (view only)" showDone />
+            )}
             {companyBidFor(jobId)
               ?.candidates.filter((c) => c.contract?.recruiterNotified)
               .map((c) => (

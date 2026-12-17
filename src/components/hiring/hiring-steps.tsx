@@ -5,10 +5,9 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DotGrid, dotRows } from "@/components/ui/dot-grid";
 import { useCompany } from "@/lib/company";
-import { SHOW_DEMO_CONTROLS } from "@/lib/demo";
 import { type CheckItem, checksComplete, type HiringCandidate } from "@/lib/hiring";
 import type { HiringEntry } from "@/lib/use-hiring";
-import { DemoButton, HatchedPage } from "./bits";
+import { HatchedPage } from "./bits";
 import { ChecklistIcon, DocumentIcon, EmploymentContractIcon, OfferLetterIcon } from "./layered-icon";
 import { LetterStep } from "./letter-step";
 
@@ -156,8 +155,6 @@ function DocumentDrawer({ fileName, onClose }: { fileName: string; onClose: () =
   );
 }
 
-/** Demo only: what a candidate's upload would be called. */
-const sampleFileName = (label: string) => `${label}.pdf`;
 
 /** The step to open first: the earliest unfinished one that's ready. */
 const currentStep = (c: HiringCandidate) => (!checksComplete(c) ? 1 : !c.offer?.acceptedAt ? 2 : 3);
@@ -170,7 +167,8 @@ export function HiringSteps({
   entry: HiringEntry;
   onHire: () => void;
 }) {
-  const { updateCandidate } = useCompany();
+  const { updateCandidate, state: company } = useCompany();
+  const companyName = company.profile.name || "the company";
   const [open, setOpen] = useState(currentStep(c));
   const [viewing, setViewing] = useState<string>();
   const { name } = c.candidate;
@@ -217,20 +215,8 @@ export function HiringSteps({
                     <CheckSlot key={item.label} item={item} onView={() => setViewing(item.fileName)} />
                   ))}
                 </ul>
-                {SHOW_DEMO_CONTROLS && !complete && (
-                  <DemoButton
-                    onClick={() =>
-                      update((x) => ({
-                        ...x,
-                        checks: x.checks && {
-                          ...x.checks,
-                          items: x.checks.items.map((i) => ({ ...i, fileName: i.fileName ?? sampleFileName(i.label) })),
-                        },
-                      }))
-                    }
-                  >
-                    {name} sends everything
-                  </DemoButton>
+                {!complete && (
+                  <p className="text-caption text-tertiary">{name} uploads these through their secure portal.</p>
                 )}
               </div>
               <div className="flex w-full max-w-[309px] items-start gap-2.5 rounded-lg bg-mint-light p-3.5 text-[14px] leading-[1.2] text-success">
@@ -270,15 +256,8 @@ export function HiringSteps({
               startWith="upload"
               onSend={(offer) => update((x) => ({ ...x, offer }))}
             />
-            {SHOW_DEMO_CONTROLS && c.offer && !accepted && (
-              <DemoButton
-                onClick={() => {
-                  update((x) => ({ ...x, offer: x.offer && { ...x.offer, acceptedAt: new Date().toISOString() } }));
-                  setOpen(3);
-                }}
-              >
-                {name} accepts the offer
-              </DemoButton>
+            {c.offer && !accepted && (
+              <p className="px-4 text-caption text-tertiary sm:px-10">{name} accepts the offer in their secure portal.</p>
             )}
           </Step>
 
@@ -300,6 +279,7 @@ export function HiringSteps({
               sentLabel="Employment Contract Sent"
               startWith="editor"
               offerToNotify
+              signAs={{ company: companyName, name: "" }}
               onSend={(contract) => update((x) => ({ ...x, contract }))}
             />
             {c.contract && (
@@ -323,7 +303,11 @@ export function HiringSteps({
                   <div className="flex max-w-[460px] flex-col gap-5">
                     <div className="flex flex-col gap-2">
                       <h3 className="text-title text-primary">Final step complete! 🎉</h3>
-                      <p className="text-body-medium text-primary">You’ve just sent the Employment Contract to {name}.</p>
+                      <p className="text-body-medium text-primary">
+                        {c.contract.candidateSigned
+                          ? `${name} signed and returned the Employment Contract.`
+                          : `You’ve signed and sent the Employment Contract to ${name}.`}
+                      </p>
                     </div>
                     <p className="text-body text-tertiary">
                       If everything looks good and you’re moving forward, Scooty recommends closing this job to wrap up
@@ -331,7 +315,12 @@ export function HiringSteps({
                     </p>
                   </div>
                 </div>
-                {!c.hiredAt && (
+                {!c.hiredAt && !c.contract.candidateSigned && (
+                  <p className="max-w-[299px] text-[14px] leading-6 text-tertiary">
+                    You can mark {name} as hired once they sign and return the contract.
+                  </p>
+                )}
+                {!c.hiredAt && c.contract.candidateSigned && (
                   <button
                     type="button"
                     onClick={onHire}

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { CloseX, InfoNote, Modal } from "@/components/ui/modal";
 import { longDate } from "@/lib/contracts";
 import type { JobListing } from "@/lib/jobs";
@@ -40,7 +40,7 @@ export function PlacementModal({
 
         <InfoNote className="border-[rgba(0,202,78,0.15)]">
           <p className="leading-[1.3]">The payment from escrow has been successfully released to your account.</p>
-          <p className="mt-3.5 leading-[1.3]">You can view the transaction details under your Earnings section.</p>
+          <p className="mt-3.5 leading-[1.3]">You can see the transaction under Earnings in your wallet.</p>
         </InfoNote>
 
         <div className="flex flex-col gap-6 rounded-lg border border-[rgba(0,202,78,0.15)] bg-surface p-3.5 font-medium text-success">
@@ -58,9 +58,9 @@ export function PlacementModal({
         </div>
 
         <div className="flex justify-end">
-          <Button variant="primary-sm" onClick={onClose} title="Earnings are coming soon">
+          <ButtonLink href="/account/wallet" variant="primary-sm" onClick={onClose}>
             View Earnings
-          </Button>
+          </ButtonLink>
         </div>
       </div>
     </Modal>

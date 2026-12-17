@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ChosenAvatar } from "@/components/onboarding/avatars";
 import { countryName, type PostBid } from "@/lib/company";
 import { type OnboardingState, recruiterName, useOnboarding } from "@/lib/onboarding";
+import { rewardsFor, useRatings } from "@/lib/rewards";
 import { useWorkspace } from "@/lib/workspace";
 
 export interface RecruiterInfo {
@@ -11,12 +12,15 @@ export interface RecruiterInfo {
   name: string;
   location: string;
   placements: number;
+  /** Star ratings companies have given. */
+  ratings: number[];
 }
 
 /** What companies can see about the recruiter behind a bid. */
 export function useRecruiter(key: string): RecruiterInfo {
   const { recruiters } = useOnboarding();
   const { placementsFor } = useWorkspace();
+  const ratings = useRatings(key);
   const profile = recruiters[key];
   const place = profile?.location;
   return {
@@ -24,6 +28,7 @@ export function useRecruiter(key: string): RecruiterInfo {
     name: recruiterName(profile),
     location: [place?.city, place && countryName(place.countryCode)].filter(Boolean).join(", "),
     placements: placementsFor(key),
+    ratings,
   };
 }
 
@@ -35,11 +40,31 @@ export function RecruiterPhoto({ info }: { info: RecruiterInfo }) {
   );
 }
 
-/** Rating and placements. TODO: show Figma's star and "Gold rated" once recruiters can be rated. */
+/** Rating from companies, reward tier and placements. */
 export function RecruiterStats({ info }: { info: RecruiterInfo }) {
+  const r = rewardsFor(info.placements, info.ratings);
   return (
     <ul className="flex flex-wrap gap-x-10 gap-y-2 text-small text-primary">
-      <li className="flex h-[26px] items-center">Not rated yet</li>
+      <li className="flex h-[26px] items-center gap-1.5">
+        {r.average ? (
+          <>
+            <span className="text-[#f5b700]" aria-hidden>
+              ★
+            </span>
+            {r.average.toFixed(1)} ({info.ratings.length} rating{info.ratings.length === 1 ? "" : "s"})
+          </>
+        ) : (
+          "Not rated yet"
+        )}
+      </li>
+      {r.tier.placements > 0 && (
+        <li className="flex h-[26px] items-center gap-1.5">
+          <span style={{ color: r.tier.colour }} aria-hidden>
+            ★
+          </span>
+          {r.tier.name} rated
+        </li>
+      )}
       <li className="flex h-[26px] items-center gap-1.5">
         <Image src="/bids/check.svg" alt="" width={14} height={14} />
         {info.placements} placement{info.placements === 1 ? "" : "s"}

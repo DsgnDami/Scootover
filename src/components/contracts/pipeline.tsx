@@ -5,7 +5,8 @@ import { useState } from "react";
 import { CandidatePhoto } from "@/components/candidates/candidate-photo";
 import { type CandidateProgress, STAGES } from "@/lib/candidates";
 import { useWorkspace } from "@/lib/workspace";
-import { ordinalDate, shortDate } from "@/lib/contracts";
+import { shortDate } from "@/lib/contracts";
+import { interviewWhen } from "@/lib/hiring";
 
 /** Track geometry from Figma "Frame 933": labels span 792px; node centres per step. */
 const TRACK_W = 792;
@@ -66,14 +67,15 @@ function StageCallout({ p, onViewOffer }: { p: CandidateProgress; onViewOffer: (
       return (
         <Callout icon="/icons/app/calendar.svg">
           <span className="text-trim leading-6">
-            Interview requested for: <span className="font-medium">{p.interviewDate ? ordinalDate(p.interviewDate) : "TBC"}</span>
+            Interview requested for:{" "}
+            <span className="font-medium">{p.interviewDate ? interviewWhen(p.interviewDate, p.interviewTimeZone) : "TBC"}</span>
           </span>
         </Callout>
       );
     case 2:
       return (
         <Callout icon="/icons/app/video-call.svg">
-          <span className="leading-6">{p.interviewRound === 2 ? "Final Interview" : "Interview Stage 1"}</span>
+          <span className="leading-6">{p.interviewLabel ?? (p.interviewRound === 2 ? "Final Interview" : "Interview Stage 1")}</span>
         </Callout>
       );
     case 3:

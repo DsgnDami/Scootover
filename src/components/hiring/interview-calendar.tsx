@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import { useCallback, useRef, useState } from "react";
-import { canStart, clockTime, currentInterview, isOpen, isSameDay } from "@/lib/hiring";
+import { canStart, clockTime, currentInterview, type HiringCandidate, interviewWhen, isOpen, isSameDay } from "@/lib/hiring";
+import type { JobPost } from "@/lib/job-posts";
 import { useDismiss } from "@/lib/use-dismiss";
-import type { HiringEntry } from "@/lib/use-hiring";
 import { CandidateTile, PlatformLogo } from "./bits";
 
 type View = "month" | "week";
@@ -25,29 +25,41 @@ function daysIn(view: View, anchor: Date) {
   return days;
 }
 
-interface EventActions {
-  onStart: (entry: HiringEntry) => void;
-  onReschedule: (entry: HiringEntry) => void;
+/** What the calendar needs about each candidate's interview. */
+export interface CalendarEntry {
+  post: Pick<JobPost, "id" | "title">;
+  c: HiringCandidate;
+}
+
+/** Left out for a read-only calendar (the recruiter's view). */
+interface EventActions<E extends CalendarEntry> {
+  onStart?: (entry: E) => void;
+  onReschedule?: (entry: E) => void;
 }
 
 /** One interview on the calendar. Click it for details. */
-function CalendarEvent({
+function CalendarEvent<E extends CalendarEntry>({
   entry,
   alignRight,
   onStart,
   onReschedule,
-}: { entry: HiringEntry; alignRight: boolean } & EventActions) {
+}: { entry: E; alignRight: boolean } & EventActions<E>) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, open, useCallback(() => setOpen(false), []));
   const { candidate } = entry.c;
   const interview = currentInterview(entry.c);
   if (!interview) return null;
-  const startable = canStart(interview);
+  const startable = !!onStart && canStart(interview);
+  const colour = interview.doneAt
+    ? "bg-[#a1a1aa]"
+    : startable || (!onStart && interview.acceptedAt)
+      ? "bg-[#4f46ba]"
+      : "bg-[#f9896b]";
 
   return (
     <div ref={ref} className="relative min-w-0 flex-1">
-      <div className={`rounded p-2 ${startable ? "bg-[#4f46ba]" : "bg-[#f9896b]"}`}>
+      <div className={`rounded p-2 ${colour}`}>
         <button
           type="button"
           aria-expanded={open}
@@ -63,7 +75,7 @@ function CalendarEvent({
         {startable && (
           <button
             type="button"
-            onClick={() => onStart(entry)}
+            onClick={() => onStart?.(entry)}
             className="mt-1 flex w-full items-center justify-center gap-0.5 rounded bg-surface px-0.5 py-px text-[12px] leading-[18px] whitespace-nowrap text-ink hover:brightness-95"
           >
             Start Interview
@@ -82,7 +94,19 @@ function CalendarEvent({
             <p className="text-[12px] leading-[18px] break-words text-tertiary">{entry.post.title}</p>
           </div>
           <div className="flex flex-col gap-1 text-[12px] leading-[18px] text-ink">
-            <p>{clockTime(interview.at).toLowerCase()}</p>
+            <p>{interviewWhen(interview.at, interview.timeZone)}</p>
+            <p className="text-tertiary">
+              {interview.doneAt
+                ? "Done"
+                : interview.startedAt
+                  ? "In progress"
+                  : interview.rescheduleRequest
+                    ? "Candidate asked for another time"
+                    : interview.acceptedAt
+                      ? "Confirmed"
+                      : "Awaiting the candidate’s reply"}
+              {interview.rescheduledAt && !interview.doneAt ? " · moved" : ""}
+            </p>
             <p className="flex items-center gap-2">
               {interview.format === "Video Call" && <Image src="/hiring/video-12.svg" alt="" width={12} height={12} />}
               {interview.format}
@@ -90,12 +114,12 @@ function CalendarEvent({
             {interview.platform && <PlatformLogo platform={interview.platform} zoomWidth={32} />}
             {interview.format === "In person" && interview.address && <p className="break-words">{interview.address}</p>}
           </div>
-          {!interview.startedAt && (
+          {onReschedule && !interview.startedAt && (
             <button
               type="button"
               onClick={() => {
                 setOpen(false);
-                onReschedule(entry);
+                onReschedule?.(entry);
               }}
               className="flex h-[23px] items-center rounded bg-selected px-3.5 text-button text-success shadow-input hover:brightness-[0.97]"
             >
@@ -109,7 +133,12 @@ function CalendarEvent({
 }
 
 /** Figma frame 437 — every upcoming interview, by month or week. */
-export function InterviewCalendar({ entries, ...actions }: { entries: HiringEntry[] } & EventActions) {
+export function InterviewCalendar<E extends CalendarEntry>({
+  entries,
+  title = "Interview Calendar",
+  showDone = false,
+  ...actions
+}: { entries: E[]; title?: string; /** Also show finished interviews, greyed out. */ showDone?: boolean } & EventActions<E>) {
   const [view, setView] = useState<View>("month");
   const [anchor, setAnchor] = useState(() => new Date());
   const days = daysIn(view, anchor);
@@ -120,7 +149,7 @@ export function InterviewCalendar({ entries, ...actions }: { entries: HiringEntr
 
   const upcoming = entries.filter((e) => {
     const interview = currentInterview(e.c);
-    return isOpen(e.c) && interview && !interview.doneAt;
+    return interview && (showDone ? !e.c.rejected : isOpen(e.c) && !interview.doneAt);
   });
   const eventsOn = (day: Date) =>
     upcoming
@@ -135,7 +164,7 @@ export function InterviewCalendar({ entries, ...actions }: { entries: HiringEntr
   return (
     <section className="w-full max-w-[1048px] rounded-2xl bg-surface p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-body text-primary">Interview Calendar</h2>
+        <h2 className="text-body text-primary">{title}</h2>
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2 text-button text-primary">
             <button type="button" aria-label="Previous" onClick={() => move(-1)} className="rounded p-1 hover:bg-canvas">

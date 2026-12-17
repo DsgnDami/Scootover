@@ -11,6 +11,8 @@ export async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   if (pathname === "/access" || pathname === "/api/access") return NextResponse.next();
+  // Candidates have no team password: their private portal link is their key.
+  if (pathname.startsWith("/portal/") || pathname === "/api/portal") return NextResponse.next();
 
   const cookie = request.cookies.get(ACCESS_COOKIE)?.value;
   if (cookie && cookie === (await accessToken(password))) return NextResponse.next();

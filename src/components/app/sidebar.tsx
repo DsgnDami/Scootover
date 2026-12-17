@@ -22,6 +22,7 @@ export const RECRUITER_NAV: NavItem[] = [
   { key: "contracts", label: "Contracts", href: "/contracts", icon: "seal-check", tone: "colour", built: true },
   { key: "candidates", label: "Candidates", href: "/candidates", icon: "user-star", tone: "dark", built: true },
   { key: "analytics", label: "Analytics", href: "/analytics", icon: "analytics", tone: "dark", built: true },
+  { key: "rewards", label: "Rewards", href: "/rewards", icon: "star", tone: "dark", built: true },
 ];
 
 const FOOTER: NavItem[] = [

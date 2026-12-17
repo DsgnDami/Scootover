@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { findTool } from "@/lib/assessments";
 import { useState } from "react";
 import { useRecruiter } from "@/components/company/recruiter-summary";
-import { CandidateTile, DemoButton, FormatLabel, TRACK_HATCH } from "@/components/hiring/bits";
+import { CandidateTile, FormatLabel, RoundsStepper, TRACK_HATCH } from "@/components/hiring/bits";
+import { PortalCard } from "@/components/hiring/portal-card";
+import { RateRecruiter } from "@/components/hiring/rate-recruiter";
 import {
   JobClosedDialog,
   RejectCandidateDialog,
@@ -19,36 +21,40 @@ import { ActionMenu, type MenuItem } from "@/components/ui/action-menu";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ScootyConfirm } from "@/components/ui/scooty-dialogs";
 import { useCompany } from "@/lib/company";
-import { SHOW_DEMO_CONTROLS } from "@/lib/demo";
 import {
+  allRoundsDone,
   canStart,
-  clockTime,
   currentInterview,
   firstName,
   type HiringCandidate,
   type Interview,
   INTERVIEW_STAGE_NAME,
   isOpen,
-  monthDay,
+  interviewWhen,
+  plannedRounds,
 } from "@/lib/hiring";
 import { type HiringEntry, interviewsHref, useCollapsedRail, useHiring } from "@/lib/use-hiring";
 
 type Dialog = { kind: "start" | "reschedule" | "reject" | "resume" | "hire" | "closed"; entry: HiringEntry };
 
-const HIRING_STAGES = ["Screening call", "Final interview", "Pre-hire checks", "Hired"];
-/** How full the track is at each stage, from Figma's 865px track. */
-const STAGE_FILL = ["0%", "9.8%", "67.3%", "100%"];
+/** Hiring stages for a job: each interview round, then checks and the hire. */
+function hiringStages(rounds: number) {
+  const names = Array.from({ length: rounds }, (_, i) =>
+    i === rounds - 1 && rounds > 1 ? "Final interview" : i === 0 ? "Screening call" : `Round ${i + 1}`,
+  );
+  return [...names, "Pre-hire checks", "Hired"];
+}
 
-/** How many of HIRING_STAGES are behind the candidate (the next one is also highlighted). */
-function stagesPassed(c: HiringCandidate) {
-  if (c.hiredAt) return 3;
-  if (c.interviews.some((i) => i.stage === "final" && i.doneAt)) return 2;
-  return c.interviews.some((i) => i.doneAt) ? 1 : 0;
+/** How many stages are behind the candidate (the next one is also highlighted). */
+function stagesPassed(c: HiringCandidate, rounds: number) {
+  if (c.hiredAt) return rounds + 1;
+  return Math.min(rounds, c.interviews.filter((i) => i.doneAt).length);
 }
 
 /** Figma frame 472 — where the candidate is in this job's hiring stages. */
-function HiringStages({ c }: { c: HiringCandidate }) {
-  const passed = stagesPassed(c);
+function HiringStages({ c, rounds }: { c: HiringCandidate; rounds: number }) {
+  const labels = hiringStages(rounds);
+  const passed = stagesPassed(c, rounds);
   return (
     <div className="flex flex-col gap-3 border-t border-[#f6f6f6] p-6 lg:pr-12">
       <h2 className="text-trim text-button text-disabled">Hiring stages for this job</h2>
@@ -57,11 +63,11 @@ function HiringStages({ c }: { c: HiringCandidate }) {
           <div className="absolute inset-x-0 top-px h-1.5 rounded-[3px]" style={TRACK_HATCH} />
           <div
             className="absolute inset-y-0 left-0 rounded-[3px] bg-brand-gradient"
-            style={{ width: STAGE_FILL[passed] }}
+            style={{ width: `${Math.max(2, (passed / (labels.length - 1)) * 100)}%` }}
           />
         </div>
         <ol className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-1 text-button">
-          {HIRING_STAGES.map((label, i) => (
+          {labels.map((label, i) => (
             <li key={label} className={i <= passed ? "text-success" : "text-[#b8ccb8]"}>
               {label}
             </li>
@@ -129,7 +135,7 @@ function Status({
     <span className="text-[14px] leading-5 text-tertiary">
       {interview.acceptedAt ? "Interview Scheduled" : "Interview Requested"}
       <br />
-      {monthDay(interview.at)} {clockTime(interview.at)}
+      {interviewWhen(interview.at, interview.timeZone)}
     </span>
   );
 }
@@ -159,16 +165,17 @@ function OutcomeCard({
 
 /** Figma frames 472, 473 and 475 — what to do after an interview. */
 function Outcome({ entry, onKeep, onReject }: { entry: HiringEntry; onKeep: () => void; onReject: () => void }) {
-  const { post, c } = entry;
+  const { post, bid, c } = entry;
   const base = `/company/interviews/${post.id}/${c.candidate.id}`;
-  const final = currentInterview(c)?.stage === "final";
+  const final = allRoundsDone(c, bid.interviewRounds);
+  const nextRound = c.interviews.length + 1;
   const arrow = <Image src="/hiring/arrow-16.svg" alt="" width={16} height={16} />;
   const handshake = <Image src="/hiring/out-next.svg" alt="" width={48} height={48} />;
 
   return (
     <section className="flex w-full max-w-[946px] flex-col gap-6 rounded-3xl bg-[#f4f4f4] px-4 pt-8 pb-5 sm:px-5">
       <h2 className="text-trim pl-2 text-body-medium text-strong">
-        {final ? "Final interview done. Ready to hire?" : "How did the Interview go?"}
+        {final ? "All interview rounds done. Ready to hire?" : "How did the Interview go?"}
       </h2>
       <div className="flex flex-col gap-4 lg:flex-row">
         {final ? (
@@ -188,7 +195,7 @@ function Outcome({ entry, onKeep, onReject }: { entry: HiringEntry; onKeep: () =
               icon={handshake}
               title="Move to next stage"
               // Figma says Scooty finds a time for everyone; that needs connected calendars.
-              body="They did well. Book the final interview or another round."
+              body={`They did well. Book round ${nextRound} of ${plannedRounds(c, bid.interviewRounds)}. Scooty can fill in the invite for you.`}
             >
               <ButtonLink href={`${base}/schedule`} variant="soft-sm">
                 Schedule next interview
@@ -243,8 +250,10 @@ function Outcome({ entry, onKeep, onReject }: { entry: HiringEntry; onKeep: () =
 
 /** The selected candidate's interview and what comes next. */
 function CandidateInterview({ entry, onOpen }: { entry: HiringEntry; onOpen: (kind: Dialog["kind"]) => void }) {
-  const { updateCandidate } = useCompany();
-  const { post, c } = entry;
+  const { updateCandidate, setInterviewRounds } = useCompany();
+  const { post, bid, c } = entry;
+  const recruiter = useRecruiter(bid.recruiter);
+  const rounds = plannedRounds(c, bid.interviewRounds);
   const { name } = c.candidate;
   const interview = currentInterview(c);
   if (!interview) return null;
@@ -317,12 +326,47 @@ function CandidateInterview({ entry, onOpen }: { entry: HiringEntry; onOpen: (ki
               <ActionMenu label={`Actions for ${name}`} size={20} items={menu} />
             </div>
           </div>
-          {showStages && <HiringStages c={c} />}
+          {showStages && <HiringStages c={c} rounds={rounds} />}
         </div>
-        {SHOW_DEMO_CONTROLS && open && !interview.acceptedAt && (
-          <DemoButton onClick={() => updateInterview({ acceptedAt: now() })}>{name} accepts the interview</DemoButton>
+        {open && !c.checks && (
+          <RoundsStepper
+            value={rounds}
+            min={c.interviews.length}
+            onChange={(n) => setInterviewRounds(post.id, n)}
+          />
+        )}
+        {open && interview.rescheduleRequest && !interview.startedAt && (
+          <div className="flex w-full max-w-[946px] flex-wrap items-center justify-between gap-4 rounded-2xl bg-mint-light p-5">
+            <div className="flex max-w-[600px] flex-col gap-1 text-[14px] leading-6 text-success">
+              <p className="font-medium">
+                {name} asked to move this to {interviewWhen(interview.rescheduleRequest.proposedAt, interview.timeZone)}
+              </p>
+              {interview.rescheduleRequest.note && <p>“{interview.rescheduleRequest.note}”</p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="primary-sm"
+                className="w-auto px-4"
+                onClick={() =>
+                  updateInterview({
+                    at: interview.rescheduleRequest!.proposedAt,
+                    rescheduledAt: now(),
+                    // They suggested it, so it's already agreed.
+                    acceptedAt: now(),
+                    rescheduleRequest: undefined,
+                  })
+                }
+              >
+                Accept new time
+              </Button>
+              <Button variant="outline-sm" className="w-auto px-4" onClick={() => onOpen("reschedule")}>
+                Suggest another time
+              </Button>
+            </div>
+          </div>
         )}
       </div>
+      {!c.rejected && <PortalCard postId={post.id} c={c} />}
 
       {open && interview.doneAt && !c.checks && (
         <Outcome entry={entry} onKeep={toggleKept} onReject={() => onOpen("reject")} />
@@ -330,6 +374,7 @@ function CandidateInterview({ entry, onOpen }: { entry: HiringEntry; onOpen: (ki
       {c.checks && !c.rejected && (
         <HiringSteps key={c.candidate.id} entry={entry} onHire={() => onOpen("hire")} />
       )}
+      {c.hiredAt && bid.release && <RateRecruiter postId={post.id} recruiter={recruiter.name} rating={bid.rating} />}
     </div>
   );
 }
@@ -494,6 +539,7 @@ export default function InterviewsPage() {
         <InterviewDialog
           candidate={target.c.candidate}
           initial={interview}
+          notBefore={target.c.interviews.at(-2)?.at}
           onSubmit={(details) => {
             // A new time needs confirming again. Clear old video details in case the format changed.
             patchInterview({
@@ -501,7 +547,8 @@ export default function InterviewsPage() {
               link: undefined,
               address: undefined,
               ...details,
-              requestedAt: new Date().toISOString(),
+              rescheduledAt: new Date().toISOString(),
+              rescheduleRequest: undefined,
               acceptedAt: undefined,
             });
             select(target);
@@ -542,7 +589,8 @@ export default function InterviewsPage() {
           amount={target.bid.amount}
           currency={target.post.currency}
           release={target.bid.release}
-          onClose={() => router.push("/company/contracts")}
+          // Stay here so the company can rate the recruiter, which shows below the hire.
+          onClose={close}
         />
       )}
     </div>

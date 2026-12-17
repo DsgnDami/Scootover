@@ -17,11 +17,13 @@ import {
   linkPlatform,
   localTimeZone,
   PLATFORM_NAME,
+  scootyMeetLink,
+  suggestedSlots,
   timeZones,
   toLocalInput,
   type VideoPlatform,
 } from "@/lib/hiring";
-import { CandidateTile, PlatformLogo } from "./bits";
+import { CandidateTile, PlatformLogo, ScootyDraftNote, ScootyFillButton } from "./bits";
 
 type Errors = Partial<Record<"when" | "email" | "link" | "place", string>>;
 
@@ -29,12 +31,15 @@ type Errors = Partial<Record<"when" | "email" | "link" | "place", string>>;
 export function InterviewDialog({
   candidate,
   initial,
+  notBefore,
   onSubmit,
   onClose,
 }: {
   candidate: Candidate;
   /** The booked interview, when rescheduling. */
   initial?: InterviewDetails;
+  /** The previous round's time: a later round can't be booked before it. */
+  notBefore?: string;
   onSubmit: (details: InterviewDetails) => void;
   onClose: () => void;
 }) {
@@ -49,6 +54,21 @@ export function InterviewDialog({
   const [errors, setErrors] = useState<Errors>({});
   const place = useInterviewPlace(initial?.format === "In person" ? initial.address : undefined);
   const isVideo = format === "Video Call";
+  const [drafted, setDrafted] = useState(false);
+
+  // Scooty drafts the request; the company still presses Send.
+  const scootyFill = () => {
+    const after = Math.max(Date.now(), notBefore ? Date.parse(notBefore) : 0, initial ? Date.parse(initial.at) : 0);
+    const slot = suggestedSlots().find((s) => Date.parse(s) > after) ?? suggestedSlots().at(-1)!;
+    setFormat("Video Call");
+    setPlatform("meet");
+    if (linkPlatform(link) !== "meet") setLink(scootyMeetLink());
+    setWhen(toLocalInput(slot, timeZone));
+    if (!isEmail(email)) setEmail(candidate.email);
+    setNotes((n) => n || `Hi ${candidate.name.split(" ")[0]}, looking forward to speaking with you. The call takes about an hour.`);
+    setErrors({});
+    setDrafted(true);
+  };
 
   const submit = () => {
     const at = fromLocalInput(when, timeZone);
@@ -56,6 +76,7 @@ export function InterviewDialog({
     if (!when) next.when = "Choose a date and time";
     else if (!at) next.when = "That time doesn’t exist in this time zone";
     else if (Date.parse(at) <= Date.now()) next.when = "Choose a time in the future";
+    else if (notBefore && Date.parse(at) <= Date.parse(notBefore)) next.when = "Choose a time after the previous round";
     if (!isEmail(email)) next.email = "Enter a valid email address";
     if (format === "In person" && !place.address) next.place = "Enter the address";
     if (isVideo && linkPlatform(link) !== platform) {
@@ -105,6 +126,10 @@ export function InterviewDialog({
             </span>
           </div>
           <Divider />
+          <div className="flex justify-end">
+            <ScootyFillButton onClick={scootyFill} />
+          </div>
+          {drafted && <ScootyDraftNote />}
         </div>
 
         <div className="flex flex-col gap-6">

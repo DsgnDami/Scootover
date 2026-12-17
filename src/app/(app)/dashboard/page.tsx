@@ -4,9 +4,42 @@ import Image from "next/image";
 import Link from "next/link";
 import { useFirstName } from "@/components/app/topbar";
 import { BidAcceptedModal } from "@/components/contracts/bid-accepted-modal";
+import { ScootyUpdates } from "@/components/contracts/scooty-updates";
 import { DotGrid, dotRows } from "@/components/ui/dot-grid";
 import { useJobs } from "@/lib/use-jobs";
+import { recruiterKey, useOnboarding } from "@/lib/onboarding";
+import { useRewards } from "@/lib/rewards";
 import { STARTING_TOKENS, useWorkspace } from "@/lib/workspace";
+
+/** Tier and progress, once the recruiter has a placement or a rating. */
+function RewardsCard() {
+  const { state: user } = useOnboarding();
+  const r = useRewards(recruiterKey(user));
+  if (!r.placements && !r.ratings.length) return null;
+  return (
+    <Link
+      href="/rewards"
+      className="flex w-full max-w-[760px] items-center gap-4 rounded-2xl bg-surface p-5 hover:shadow-brand-glow"
+    >
+      <span
+        aria-hidden
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[18px] text-white"
+        style={{ background: r.tier.colour }}
+      >
+        ★
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-body-medium text-strong">
+          {r.tier.name} tier · {r.points.toLocaleString("en-IE")} points
+          {r.average ? ` · ${r.average.toFixed(1)}★` : ""}
+        </span>
+        <span className="text-[14px] leading-6 text-tertiary">
+          {r.next ? `${r.next.name} needs ${r.toNext.join(" and ")}.` : "Top tier reached."} See your rewards
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 /** Trophy illustration (Figma "fi_11167978"), built from its four exported layers. */
 const TROPHY: { src: string; inset: string }[] = [
@@ -53,6 +86,9 @@ export default function DashboardPage() {
           </button>
         </section>
       )}
+
+      <ScootyUpdates limit={4} />
+      <RewardsCard />
 
       <section className="relative w-full max-w-[760px] rounded-2xl bg-surface shadow-brand-glow">
         <DotGrid rows={dotRows("/dashboard/dot-row-light.svg")} rowWidth={100} rowHeight={9} className="top-[13px] left-[13px] h-[95px] w-[93px] rounded-xl" />

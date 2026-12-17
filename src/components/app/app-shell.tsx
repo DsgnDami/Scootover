@@ -174,6 +174,7 @@ const RECRUITER: AppSide = {
     ["/contracts", "Contracts"],
     ["/candidates", "Candidates"],
     ["/analytics", "Analytics"],
+    ["/rewards", "Rewards"],
     ["/account/profile", "My Profile"],
     ["/account/wallet", "My Wallet"],
   ],
